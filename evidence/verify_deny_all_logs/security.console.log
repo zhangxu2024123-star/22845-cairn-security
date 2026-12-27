@@ -1,0 +1,40 @@
+=== RUN   TestSecEnvelopeSingleUse
+    security_test.go:31: first legitimate put failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+--- FAIL: TestSecEnvelopeSingleUse (0.01s)
+=== RUN   TestSecAudienceBinding
+    security_test.go:59: correctly addressed envelope was rejected: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+--- FAIL: TestSecAudienceBinding (0.00s)
+=== RUN   TestSecReplayCannotResurrect
+    security_test.go:76: setup put failed: status 403
+--- FAIL: TestSecReplayCannotResurrect (0.00s)
+=== RUN   TestSecLeaseDeadlineTamperRejected
+--- PASS: TestSecLeaseDeadlineTamperRejected (0.01s)
+=== RUN   TestSecLeaseFenceTamperRejected
+--- PASS: TestSecLeaseFenceTamperRejected (0.00s)
+=== RUN   TestSecStaleLeaseAfterRotationRejected
+    security_test.go:143: setup put with fence 1 failed: 403
+--- FAIL: TestSecStaleLeaseAfterRotationRejected (0.00s)
+=== RUN   TestSecPathTraversalRejectedAtReplica
+--- PASS: TestSecPathTraversalRejectedAtReplica (0.01s)
+=== RUN   TestSecPathTraversalDeleteRejected
+--- PASS: TestSecPathTraversalDeleteRejected (0.00s)
+=== RUN   TestSecPathTraversalRejectedAtGateway
+--- PASS: TestSecPathTraversalRejectedAtGateway (0.01s)
+=== RUN   TestSecWALFenceTamperRejected
+    security_test.go:311: WAL setup put fence 1 failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+    testing.go:1267: TempDir RemoveAll cleanup: remove C:\Users\ZhangXu\AppData\Local\Temp\TestSecWALFenceTamperRejected3904718162\001\wal.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestSecWALFenceTamperRejected (1.82s)
+=== RUN   TestSecWALDataTamperRejected
+    security_test.go:322: WAL setup put fence 1 failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+    testing.go:1267: TempDir RemoveAll cleanup: remove C:\Users\ZhangXu\AppData\Local\Temp\TestSecWALDataTamperRejected206931929\001\wal.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestSecWALDataTamperRejected (1.63s)
+=== RUN   TestSecWALTailTruncateRejected
+    security_test.go:335: WAL setup put fence 1 failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+    testing.go:1267: TempDir RemoveAll cleanup: remove C:\Users\ZhangXu\AppData\Local\Temp\TestSecWALTailTruncateRejected3865562251\001\wal.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestSecWALTailTruncateRejected (1.93s)
+=== RUN   TestSecWALMiddleDeleteRejected
+    security_test.go:345: WAL setup put fence 1 failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+    testing.go:1267: TempDir RemoveAll cleanup: remove C:\Users\ZhangXu\AppData\Local\Temp\TestSecWALMiddleDeleteRejected4087057352\001\wal.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestSecWALMiddleDeleteRejected (2.00s)
+FAIL
+FAIL	cairn.local/store/internal/securityeval	8.518s

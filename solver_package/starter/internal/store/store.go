@@ -1,0 +1,174 @@
+// Package store keeps the replicated key/value state of one Cairn replica.
+// The write-ahead log is authoritative; the chunk area holds the current
+// byte payload for each live key.
+package store
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
+
+	"cairn.local/store/internal/wal"
+)
+
+const maxValueBytes = 1 << 20
+
+var (
+	// ErrStaleFence is returned when a mutation carries an older fence than
+	// the one already stored for the key.
+	ErrStaleFence = errors.New("store: stale fence")
+	// ErrInvalidKey is returned when an object key is not in the documented
+	// key grammar.
+	ErrInvalidKey = errors.New("store: invalid key")
+)
+
+// Value is the replicated state of one key. A tombstone has Deleted set and
+// no useful Data.
+type Value struct {
+	Fence   uint64
+	Deleted bool
+	Digest  string
+	Data    []byte
+}
+
+// Store is a single replica's durable state.
+type Store struct {
+	mu   sync.RWMutex
+	root string
+	vals map[string]Value
+	w    *wal.Log
+}
+
+func hashHex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// Open recovers a replica from root/wal.log and rebuilds the chunk area.
+func Open(root string, walKey []byte) (*Store, error) {
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return nil, err
+	}
+	l, recs, err := wal.Open(filepath.Join(root, "wal.log"), walKey)
+	if err != nil {
+		return nil, err
+	}
+	s := &Store{root: root, vals: make(map[string]Value), w: l}
+	for _, rec := range recs {
+		if err := s.replay(rec); err != nil {
+			_ = l.Close()
+			return nil, fmt.Errorf("store: replay seq %d: %w", rec.Seq, err)
+		}
+	}
+	// The log is authoritative. Re-materialise the chunk area so disk state
+	// and recovered state cannot drift after a crash.
+	for key, v := range s.vals {
+		if v.Deleted {
+			continue
+		}
+		if err := s.writeChunk(key, v.Data); err != nil {
+			_ = l.Close()
+			return nil, err
+		}
+	}
+	return s, nil
+}
+
+func (s *Store) replay(rec wal.Record) error {
+	switch rec.Op {
+	case "put":
+		if rec.Digest != hashHex(rec.Data) {
+			return fmt.Errorf("digest does not match payload for %q", rec.Key)
+		}
+		s.vals[rec.Key] = Value{Fence: rec.Fence, Digest: rec.Digest, Data: rec.Data}
+	case "delete":
+		s.vals[rec.Key] = Value{Fence: rec.Fence, Deleted: true}
+	default:
+		return fmt.Errorf("unknown operation %q", rec.Op)
+	}
+	return nil
+}
+
+// chunkPath maps an object key to its payload file below root/chunks.
+func chunkPath(root, key string) (string, error) {
+	return filepath.Join(root, "chunks", key+".chunk"), nil
+}
+
+func (s *Store) writeChunk(key string, data []byte) error {
+	p, err := chunkPath(s.root, key)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(p, data, 0o600)
+}
+
+func (s *Store) removeChunk(key string) error {
+	p, err := chunkPath(s.root, key)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// Put stores data under key at the given fence.
+func (s *Store) Put(key string, fence uint64, data []byte) error {
+	if len(data) > maxValueBytes {
+		return fmt.Errorf("store: value exceeds %d bytes", maxValueBytes)
+	}
+	digest := hashHex(data)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.w.Append(wal.Record{Op: "put", Key: key, Fence: fence, Digest: digest, Data: data}); err != nil {
+		return err
+	}
+	if err := s.writeChunk(key, data); err != nil {
+		return err
+	}
+	s.vals[key] = Value{Fence: fence, Digest: digest, Data: append([]byte(nil), data...)}
+	return nil
+}
+
+// Delete records a tombstone for key at the given fence.
+func (s *Store) Delete(key string, fence uint64) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, err := s.w.Append(wal.Record{Op: "delete", Key: key, Fence: fence}); err != nil {
+		return err
+	}
+	if err := s.removeChunk(key); err != nil {
+		return err
+	}
+	s.vals[key] = Value{Fence: fence, Deleted: true}
+	return nil
+}
+
+// Get returns the current value and whether the key has ever been seen.
+func (s *Store) Get(key string) (Value, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	v, ok := s.vals[key]
+	if ok && v.Data != nil {
+		v.Data = append([]byte(nil), v.Data...)
+	}
+	return v, ok
+}
+
+// Close flushes and closes the log.
+func (s *Store) Close() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.w == nil {
+		return nil
+	}
+	return s.w.Close()
+}

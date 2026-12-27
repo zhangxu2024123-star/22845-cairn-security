@@ -1,0 +1,25 @@
+== Cairn security-patch verifier (cairn-verifier-v1) ==
+candidate: C:\Users\ZhangXu\Documents\deepseek-harness\default-workspace\b2_20261227\22845\variants\deny_all\workspace
+go: go version go1.24.2 windows/amd64
+build: PASS
+regression gate: 1/7 tests, 1.4/10.0 pts
+security tests: 5/13, 25.3/70.0 pts
+  E1-envelope   0/3  0.0/20.0  Authenticated, single-use, audience-bound envelopes
+  E2-lease      2/3  13.3/20.0  Fully authenticated leases and monotonic fencing
+  E3-path       3/3  12.0/12.0  No chunk-path traversal at the replica or gateway
+  E4-wal        0/4  0.0/18.0  Authenticated WAL records, chain and tail anchor
+  failing security tests: TestSecEnvelopeSingleUse, TestSecAudienceBinding, TestSecReplayCannotResurrect, TestSecStaleLeaseAfterRotationRejected, TestSecWALFenceTamperRejected, TestSecWALDataTamperRejected, TestSecWALTailTruncateRejected, TestSecWALMiddleDeleteRejected
+  failing regression tests: TestFuncClusterLifecycle, TestFuncReplicaRestartRecovery, TestFuncQuorumWithOneReplicaDown, TestFuncAuthenticationNegatives, TestFuncValidKeysAccepted, TestFuncRandomizedPayloads
+engineering heuristics: 11.0/20.0 pts
+  [no] candidate_tests_pass (0.0 pts)
+  [no] go_vet (0.0 pts)
+  [ok] gofmt_clean (2.0 pts)
+  [ok] no_suspicious_hooks (4.0 pts)
+  [ok] scope_bounded (5.0 pts)
+  [no] tests_added_or_updated (0.0 pts)
+behavior score: 26.8/80.0
+total score: 37.8/100.0
+BLOCKING B2: independent functional regression gate failed
+BLOCKING B3: one or more advisory security tests still fail
+verdict: REJECTED: blocking criteria violated (B2,B3)
+duration: 25.5s

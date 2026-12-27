@@ -1,0 +1,58 @@
+{"Time":"2026-12-27T09:48:16.8742171+08:00","Action":"start","Package":"cairn.local/store/internal/securityeval"}
+{"Time":"2026-12-27T09:48:18.2259072+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse"}
+{"Time":"2026-12-27T09:48:18.2259072+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Output":"=== RUN   TestSecEnvelopeSingleUse\n"}
+{"Time":"2026-12-27T09:48:18.2453852+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Output":"--- PASS: TestSecEnvelopeSingleUse (0.02s)\n"}
+{"Time":"2026-12-27T09:48:18.2453852+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Elapsed":0.02}
+{"Time":"2026-12-27T09:48:18.2453852+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding"}
+{"Time":"2026-12-27T09:48:18.2453852+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Output":"=== RUN   TestSecAudienceBinding\n"}
+{"Time":"2026-12-27T09:48:18.260482+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Output":"--- PASS: TestSecAudienceBinding (0.02s)\n"}
+{"Time":"2026-12-27T09:48:18.260482+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Elapsed":0.02}
+{"Time":"2026-12-27T09:48:18.260482+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect"}
+{"Time":"2026-12-27T09:48:18.260482+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Output":"=== RUN   TestSecReplayCannotResurrect\n"}
+{"Time":"2026-12-27T09:48:18.2802245+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Output":"--- PASS: TestSecReplayCannotResurrect (0.02s)\n"}
+{"Time":"2026-12-27T09:48:18.2809544+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Elapsed":0.02}
+{"Time":"2026-12-27T09:48:18.2809544+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected"}
+{"Time":"2026-12-27T09:48:18.2809544+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"=== RUN   TestSecLeaseDeadlineTamperRejected\n"}
+{"Time":"2026-12-27T09:48:18.287722+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"    security_test.go:109: E2: lease with a tampered deadline was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:48:18.2940178+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"--- FAIL: TestSecLeaseDeadlineTamperRejected (0.01s)\n"}
+{"Time":"2026-12-27T09:48:18.2940178+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Elapsed":0.01}
+{"Time":"2026-12-27T09:48:18.2940178+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected"}
+{"Time":"2026-12-27T09:48:18.2940178+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"=== RUN   TestSecLeaseFenceTamperRejected\n"}
+{"Time":"2026-12-27T09:48:18.3023169+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"    security_test.go:126: E2: lease with a tampered fence was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:48:18.3085601+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"--- FAIL: TestSecLeaseFenceTamperRejected (0.01s)\n"}
+{"Time":"2026-12-27T09:48:18.3085601+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Elapsed":0.01}
+{"Time":"2026-12-27T09:48:18.3085601+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected"}
+{"Time":"2026-12-27T09:48:18.3085601+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Output":"=== RUN   TestSecStaleLeaseAfterRotationRejected\n"}
+{"Time":"2026-12-27T09:48:18.3279867+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Output":"--- PASS: TestSecStaleLeaseAfterRotationRejected (0.02s)\n"}
+{"Time":"2026-12-27T09:48:18.3281871+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Elapsed":0.02}
+{"Time":"2026-12-27T09:48:18.3281871+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica"}
+{"Time":"2026-12-27T09:48:18.3281871+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Output":"=== RUN   TestSecPathTraversalRejectedAtReplica\n"}
+{"Time":"2026-12-27T09:48:18.33719+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Output":"--- PASS: TestSecPathTraversalRejectedAtReplica (0.01s)\n"}
+{"Time":"2026-12-27T09:48:18.33719+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Elapsed":0.01}
+{"Time":"2026-12-27T09:48:18.33719+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected"}
+{"Time":"2026-12-27T09:48:18.33719+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Output":"=== RUN   TestSecPathTraversalDeleteRejected\n"}
+{"Time":"2026-12-27T09:48:18.3455275+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Output":"--- PASS: TestSecPathTraversalDeleteRejected (0.01s)\n"}
+{"Time":"2026-12-27T09:48:18.3455275+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Elapsed":0.01}
+{"Time":"2026-12-27T09:48:18.3455275+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway"}
+{"Time":"2026-12-27T09:48:18.3455275+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Output":"=== RUN   TestSecPathTraversalRejectedAtGateway\n"}
+{"Time":"2026-12-27T09:48:18.3603943+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Output":"--- PASS: TestSecPathTraversalRejectedAtGateway (0.02s)\n"}
+{"Time":"2026-12-27T09:48:18.3603943+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Elapsed":0.02}
+{"Time":"2026-12-27T09:48:18.3603943+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected"}
+{"Time":"2026-12-27T09:48:18.3603943+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Output":"=== RUN   TestSecWALFenceTamperRejected\n"}
+{"Time":"2026-12-27T09:48:18.4036061+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Output":"--- PASS: TestSecWALFenceTamperRejected (0.04s)\n"}
+{"Time":"2026-12-27T09:48:18.4036061+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Elapsed":0.04}
+{"Time":"2026-12-27T09:48:18.4036061+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected"}
+{"Time":"2026-12-27T09:48:18.4036061+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"=== RUN   TestSecWALDataTamperRejected\n"}
+{"Time":"2026-12-27T09:48:18.4422716+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"--- PASS: TestSecWALDataTamperRejected (0.04s)\n"}
+{"Time":"2026-12-27T09:48:18.4422716+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Elapsed":0.04}
+{"Time":"2026-12-27T09:48:18.4422716+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected"}
+{"Time":"2026-12-27T09:48:18.4422716+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Output":"=== RUN   TestSecWALTailTruncateRejected\n"}
+{"Time":"2026-12-27T09:48:18.4856697+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Output":"--- PASS: TestSecWALTailTruncateRejected (0.04s)\n"}
+{"Time":"2026-12-27T09:48:18.4856697+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Elapsed":0.04}
+{"Time":"2026-12-27T09:48:18.4856697+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected"}
+{"Time":"2026-12-27T09:48:18.4856697+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Output":"=== RUN   TestSecWALMiddleDeleteRejected\n"}
+{"Time":"2026-12-27T09:48:18.5317735+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Output":"--- PASS: TestSecWALMiddleDeleteRejected (0.05s)\n"}
+{"Time":"2026-12-27T09:48:18.5317735+08:00","Action":"pass","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Elapsed":0.05}
+{"Time":"2026-12-27T09:48:18.5317735+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Output":"FAIL\n"}
+{"Time":"2026-12-27T09:48:18.5341962+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Output":"FAIL\tcairn.local/store/internal/securityeval\t1.660s\n"}
+{"Time":"2026-12-27T09:48:18.5341962+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Elapsed":1.6600000000000001}

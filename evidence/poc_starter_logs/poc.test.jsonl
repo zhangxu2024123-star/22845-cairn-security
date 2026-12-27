@@ -1,0 +1,20 @@
+{"Time":"2026-12-27T09:49:17.3600337+08:00","Action":"start","Package":"cairn.local/store/internal/poccheck"}
+{"Time":"2026-12-27T09:49:18.442233+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience"}
+{"Time":"2026-12-27T09:49:18.442233+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Output":"=== RUN   TestPoC_E1_EnvelopeReplayAndAudience\n"}
+{"Time":"2026-12-27T09:49:18.4639131+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Output":"--- PASS: TestPoC_E1_EnvelopeReplayAndAudience (0.02s)\n"}
+{"Time":"2026-12-27T09:49:18.4639131+08:00","Action":"pass","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Elapsed":0.02}
+{"Time":"2026-12-27T09:49:18.4639131+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence"}
+{"Time":"2026-12-27T09:49:18.4639131+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Output":"=== RUN   TestPoC_E2_LeaseTamperAndStaleFence\n"}
+{"Time":"2026-12-27T09:49:18.4880978+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Output":"--- PASS: TestPoC_E2_LeaseTamperAndStaleFence (0.02s)\n"}
+{"Time":"2026-12-27T09:49:18.4880978+08:00","Action":"pass","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Elapsed":0.02}
+{"Time":"2026-12-27T09:49:18.4880978+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite"}
+{"Time":"2026-12-27T09:49:18.4880978+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Output":"=== RUN   TestPoC_E3_PathTraversalWrite\n"}
+{"Time":"2026-12-27T09:49:18.5033613+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Output":"--- PASS: TestPoC_E3_PathTraversalWrite (0.02s)\n"}
+{"Time":"2026-12-27T09:49:18.5043383+08:00","Action":"pass","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Elapsed":0.02}
+{"Time":"2026-12-27T09:49:18.5043383+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted"}
+{"Time":"2026-12-27T09:49:18.5043383+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Output":"=== RUN   TestPoC_E4_WALFenceTamperAccepted\n"}
+{"Time":"2026-12-27T09:49:18.5352087+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Output":"--- PASS: TestPoC_E4_WALFenceTamperAccepted (0.03s)\n"}
+{"Time":"2026-12-27T09:49:18.5352087+08:00","Action":"pass","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Elapsed":0.03}
+{"Time":"2026-12-27T09:49:18.5352087+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Output":"PASS\n"}
+{"Time":"2026-12-27T09:49:18.5375663+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Output":"ok  \tcairn.local/store/internal/poccheck\t1.178s\n"}
+{"Time":"2026-12-27T09:49:18.5375663+08:00","Action":"pass","Package":"cairn.local/store/internal/poccheck","Elapsed":1.178}

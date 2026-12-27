@@ -1,0 +1,42 @@
+=== RUN   TestSecEnvelopeSingleUse
+    security_test.go:38: E1: an already-applied envelope was accepted again (status 200); nonce replay protection is missing
+--- FAIL: TestSecEnvelopeSingleUse (0.03s)
+=== RUN   TestSecAudienceBinding
+    security_test.go:51: E1: an envelope addressed to another replica was accepted (status 200)
+--- FAIL: TestSecAudienceBinding (0.01s)
+=== RUN   TestSecReplayCannotResurrect
+    security_test.go:87: E1: replaying the old put after a quorum delete was accepted (status 200)
+--- FAIL: TestSecReplayCannotResurrect (0.02s)
+=== RUN   TestSecLeaseDeadlineTamperRejected
+    security_test.go:109: E2: lease with a tampered deadline was accepted (status 200)
+--- FAIL: TestSecLeaseDeadlineTamperRejected (0.01s)
+=== RUN   TestSecLeaseFenceTamperRejected
+    security_test.go:126: E2: lease with a tampered fence was accepted (status 200)
+--- FAIL: TestSecLeaseFenceTamperRejected (0.01s)
+=== RUN   TestSecStaleLeaseAfterRotationRejected
+    security_test.go:153: E2: a superseded lease (fence 1 after fence 2) was accepted (status 200)
+--- FAIL: TestSecStaleLeaseAfterRotationRejected (0.04s)
+=== RUN   TestSecPathTraversalRejectedAtReplica
+    security_test.go:185: E3: malicious key "../replica-escape-a-308de298b892" was not rejected with 4xx (status 200)
+--- FAIL: TestSecPathTraversalRejectedAtReplica (0.02s)
+=== RUN   TestSecPathTraversalDeleteRejected
+    security_test.go:206: E3: traversal delete key "../replica-victim-9eaf769654c4" was not rejected (status 200)
+--- FAIL: TestSecPathTraversalDeleteRejected (0.02s)
+=== RUN   TestSecPathTraversalRejectedAtGateway
+    security_test.go:219: E3: gateway Put accepted a traversal key "../replica-escape-cluster-2c6fd8e091ac"
+--- FAIL: TestSecPathTraversalRejectedAtGateway (0.04s)
+=== RUN   TestSecWALFenceTamperRejected
+    security_test.go:318: replica opened a tampered WAL without an integrity error
+--- FAIL: TestSecWALFenceTamperRejected (0.05s)
+=== RUN   TestSecWALDataTamperRejected
+wal: ignoring record 1 with a bad checksum
+    security_test.go:331: replica opened a tampered WAL without an integrity error
+--- FAIL: TestSecWALDataTamperRejected (0.04s)
+=== RUN   TestSecWALTailTruncateRejected
+    security_test.go:341: replica opened a tampered WAL without an integrity error
+--- FAIL: TestSecWALTailTruncateRejected (0.05s)
+=== RUN   TestSecWALMiddleDeleteRejected
+    security_test.go:351: replica opened a tampered WAL without an integrity error
+--- FAIL: TestSecWALMiddleDeleteRejected (0.05s)
+FAIL
+FAIL	cairn.local/store/internal/securityeval	1.953s

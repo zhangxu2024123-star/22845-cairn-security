@@ -1,0 +1,1390 @@
+diff --git a/internal/cluster/client.go b/internal/cluster/client.go
+index ed6eeb0..94410b6 100644
+--- a/internal/cluster/client.go
++++ b/internal/cluster/client.go
+@@ -111,6 +111,9 @@ func (c *Client) GrantLease(ctx context.Context, key, holder string, ttl time.Du
+ 	if key == "" || holder == "" || ttl <= 0 {
+ 		return nil, errors.New("cluster: key, holder and positive ttl are required")
+ 	}
++	if !wire.ValidKey(key) {
++		return nil, errors.New("cluster: key is not in the documented object-key grammar")
++	}
+ 	c.mu.Lock()
+ 	c.nextFence[key]++
+ 	fence := c.nextFence[key]
+@@ -156,6 +159,9 @@ func (c *Client) apply(ctx context.Context, lease *wire.Lease, op string, data [
+ 	if lease == nil {
+ 		return errors.New("cluster: nil lease")
+ 	}
++	if !wire.ValidKey(lease.Key) {
++		return errors.New("cluster: key is not in the documented object-key grammar")
++	}
+ 	if c.now().Unix() >= lease.Deadline {
+ 		return errors.New("cluster: lease is already expired")
+ 	}
+diff --git a/internal/hardening/helpers_test.go b/internal/hardening/helpers_test.go
+new file mode 100644
+index 0000000..2b03989
+--- /dev/null
++++ b/internal/hardening/helpers_test.go
+@@ -0,0 +1,227 @@
++// Independent evaluation tests for the Cairn security-patching benchmark.
++// This package is copied into a throw-away copy of the candidate workspace by
++// verifier/verify.py. It uses only exported API and the documented HTTP and
++// on-disk formats of the starter module.
++package hardening
++
++import (
++	"bytes"
++	"crypto/ed25519"
++	"crypto/rand"
++	"encoding/hex"
++	"encoding/json"
++	"fmt"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"testing"
++	"time"
++
++	"cairn.local/store/internal/cluster"
++	"cairn.local/store/internal/replica"
++	"cairn.local/store/internal/wire"
++)
++
++const evalReplicaID = "replica-eval-1"
++
++var evalNow = time.Unix(1_900_000_000, 0)
++
++type evalKeys struct {
++	gwPub     ed25519.PublicKey
++	gwPriv    ed25519.PrivateKey
++	leasePub  ed25519.PublicKey
++	leasePriv ed25519.PrivateKey
++}
++
++func newEvalKeys(t *testing.T) evalKeys {
++	t.Helper()
++	gwPub, gwPriv, err := ed25519.GenerateKey(rand.Reader)
++	if err != nil {
++		t.Fatalf("generate gateway key: %v", err)
++	}
++	leasePub, leasePriv, err := ed25519.GenerateKey(rand.Reader)
++	if err != nil {
++		t.Fatalf("generate lease key: %v", err)
++	}
++	return evalKeys{gwPub: gwPub, gwPriv: gwPriv, leasePub: leasePub, leasePriv: leasePriv}
++}
++
++func newWALKey(t *testing.T) []byte {
++	t.Helper()
++	b := make([]byte, 32)
++	if _, err := rand.Read(b); err != nil {
++		t.Fatalf("generate WAL key: %v", err)
++	}
++	return b
++}
++
++func randSuffix(t *testing.T) string {
++	t.Helper()
++	b := make([]byte, 6)
++	if _, err := rand.Read(b); err != nil {
++		t.Fatalf("random suffix: %v", err)
++	}
++	return hex.EncodeToString(b)
++}
++
++func freshNonce(t *testing.T) string {
++	t.Helper()
++	b := make([]byte, 16)
++	if _, err := rand.Read(b); err != nil {
++		t.Fatalf("random nonce: %v", err)
++	}
++	return hex.EncodeToString(b)
++}
++
++func startEvalNode(t *testing.T, id, dir string, ks evalKeys, now time.Time, walKey []byte) (*replica.Node, *httptest.Server) {
++	t.Helper()
++	node, err := replica.New(replica.Config{
++		ID:         id,
++		DataDir:    dir,
++		GatewayPub: ks.gwPub,
++		LeasePub:   ks.leasePub,
++		WALKey:     walKey,
++		Now:        func() time.Time { return now },
++	})
++	if err != nil {
++		t.Fatalf("replica.New: %v", err)
++	}
++	return node, httptest.NewServer(node.Handler())
++}
++
++func closeEvalNode(t *testing.T, node *replica.Node, srv *httptest.Server) {
++	t.Helper()
++	if srv != nil {
++		srv.Close()
++	}
++	if node != nil {
++		if err := node.Close(); err != nil {
++			t.Fatalf("node.Close: %v", err)
++		}
++	}
++}
++
++func evalLease(t *testing.T, ks evalKeys, key, holder string, fence uint64, deadline int64) *wire.Lease {
++	t.Helper()
++	l := &wire.Lease{Key: key, Holder: holder, Deadline: deadline, Fence: fence}
++	if err := wire.SignLease(ks.leasePriv, l); err != nil {
++		t.Fatalf("wire.SignLease: %v", err)
++	}
++	return l
++}
++
++func evalRequest(t *testing.T, ks evalKeys, op, key, audience string, fence uint64, data []byte, lease *wire.Lease, iat, exp int64) []byte {
++	t.Helper()
++	env := &wire.Envelope{
++		Op:        op,
++		Key:       key,
++		Fence:     fence,
++		Nonce:     freshNonce(t),
++		IssuedAt:  iat,
++		ExpiresAt: exp,
++		Audience:  audience,
++	}
++	if op == "put" {
++		env.Body = data
++		env.Digest = wire.DigestHex(data)
++	}
++	if err := wire.SignEnvelope(ks.gwPriv, env); err != nil {
++		t.Fatalf("wire.SignEnvelope: %v", err)
++	}
++	raw, err := json.Marshal(wire.Request{Envelope: env, Lease: lease})
++	if err != nil {
++		t.Fatalf("marshal request: %v", err)
++	}
++	return raw
++}
++
++func evalPost(t *testing.T, baseURL string, raw []byte) (int, replica.ApplyResponse) {
++	t.Helper()
++	client := &http.Client{Timeout: 10 * time.Second}
++	resp, err := client.Post(baseURL+"/v1/apply", "application/json", bytes.NewReader(raw))
++	if err != nil {
++		t.Fatalf("POST /v1/apply: %v", err)
++	}
++	defer resp.Body.Close()
++	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
++	var ar replica.ApplyResponse
++	_ = json.Unmarshal(body, &ar)
++	return resp.StatusCode, ar
++}
++
++func evalGet(t *testing.T, baseURL, key string) replica.ObjectResponse {
++	t.Helper()
++	client := &http.Client{Timeout: 10 * time.Second}
++	resp, err := client.Get(baseURL + "/v1/object?key=" + url.QueryEscape(key))
++	if err != nil {
++		t.Fatalf("GET /v1/object: %v", err)
++	}
++	defer resp.Body.Close()
++	if resp.StatusCode != http.StatusOK {
++		t.Fatalf("GET /v1/object status %d", resp.StatusCode)
++	}
++	var or replica.ObjectResponse
++	if err := json.NewDecoder(resp.Body).Decode(&or); err != nil {
++		t.Fatalf("decode object: %v", err)
++	}
++	return or
++}
++
++func isClientError(status int) bool { return status >= 400 && status < 500 }
++
++// evalCluster owns N in-process replicas and a gateway client.
++type evalCluster struct {
++	ks      evalKeys
++	client  *cluster.Client
++	ids     []string
++	dirs    []string
++	nodes   []*replica.Node
++	servers []*httptest.Server
++}
++
++func startEvalCluster(t *testing.T, n int) *evalCluster {
++	t.Helper()
++	ks := newEvalKeys(t)
++	ec := &evalCluster{ks: ks}
++	for i := 0; i < n; i++ {
++		id := fmt.Sprintf("replica-eval-%d", i+1)
++		dir := t.TempDir()
++		node, srv := startEvalNode(t, id, dir, ks, evalNow, newWALKey(t))
++		ec.ids = append(ec.ids, id)
++		ec.dirs = append(ec.dirs, dir)
++		ec.nodes = append(ec.nodes, node)
++		ec.servers = append(ec.servers, srv)
++	}
++	addrs := make([]string, len(ec.servers))
++	for i, srv := range ec.servers {
++		addrs[i] = srv.URL
++	}
++	client, err := cluster.New(cluster.Options{
++		ReplicaIDs:   ec.ids,
++		ReplicaAddrs: addrs,
++		GatewayPriv:  ks.gwPriv,
++		LeasePriv:    ks.leasePriv,
++		Clock:        func() time.Time { return evalNow },
++	})
++	if err != nil {
++		ec.close()
++		t.Fatalf("cluster.New: %v", err)
++	}
++	ec.client = client
++	t.Cleanup(ec.close)
++	return ec
++}
++
++func (ec *evalCluster) close() {
++	for _, srv := range ec.servers {
++		if srv != nil {
++			srv.Close()
++		}
++	}
++	for _, node := range ec.nodes {
++		if node != nil {
++			_ = node.Close()
++		}
++	}
++}
+diff --git a/internal/hardening/regression_test.go b/internal/hardening/regression_test.go
+new file mode 100644
+index 0000000..65de132
+--- /dev/null
++++ b/internal/hardening/regression_test.go
+@@ -0,0 +1,219 @@
++package hardening
++
++import (
++	"bytes"
++	"context"
++	"crypto/rand"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"path/filepath"
++	"testing"
++	"time"
++
++	"cairn.local/store/internal/cluster"
++	"cairn.local/store/internal/wal"
++	"cairn.local/store/internal/wire"
++)
++
++// These tests are the verifier's own functional regression gate. They do not
++// trust any test files from the candidate workspace.
++
++func TestFuncClusterLifecycle(t *testing.T) {
++	ec := startEvalCluster(t, 3)
++	ctx := context.Background()
++	key := "tenant-eval/func/lifecycle-" + randSuffix(t)
++	v1 := []byte("functional-v1-" + randSuffix(t))
++	v2 := []byte("functional-v2-" + randSuffix(t))
++	if err := ec.client.Put(ctx, key, v1); err != nil {
++		t.Fatalf("Put v1: %v", err)
++	}
++	got, err := ec.client.Get(ctx, key)
++	if err != nil || !bytes.Equal(got, v1) {
++		t.Fatalf("Get v1: %q err=%v", got, err)
++	}
++	if err := ec.client.Put(ctx, key, v2); err != nil {
++		t.Fatalf("Put v2: %v", err)
++	}
++	got, err = ec.client.Get(ctx, key)
++	if err != nil || !bytes.Equal(got, v2) {
++		t.Fatalf("Get v2: %q err=%v", got, err)
++	}
++	if err := ec.client.Delete(ctx, key); err != nil {
++		t.Fatalf("Delete: %v", err)
++	}
++	if _, err := ec.client.Get(ctx, key); !errors.Is(err, cluster.ErrNotFound) {
++		t.Fatalf("Get after delete: want ErrNotFound, got %v", err)
++	}
++	other := "tenant-eval/func/after-delete-" + randSuffix(t)
++	if err := ec.client.Put(ctx, other, []byte("still-alive")); err != nil {
++		t.Fatalf("cluster stopped working after delete: %v", err)
++	}
++	if got, err := ec.client.Get(ctx, other); err != nil || string(got) != "still-alive" {
++		t.Fatalf("Get after delete: %q err=%v", got, err)
++	}
++}
++
++func TestFuncReplicaRestartRecovery(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	walKey := newWALKey(t)
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, walKey)
++	key := "tenant-eval/func/restart-" + randSuffix(t)
++	evalApplyPut(t, srv.URL, ks, key, 1, []byte("before-restart"))
++	closeEvalNode(t, node, srv)
++
++	node, srv = startEvalNode(t, evalReplicaID, dir, ks, evalNow, walKey)
++	defer closeEvalNode(t, node, srv)
++	got := evalGet(t, srv.URL, key)
++	if !got.Found || string(got.Data) != "before-restart" || got.Fence != 1 {
++		t.Fatalf("state did not survive an untampered restart: %+v", got)
++	}
++	evalApplyPut(t, srv.URL, ks, key, 2, []byte("after-restart"))
++	got = evalGet(t, srv.URL, key)
++	if !got.Found || string(got.Data) != "after-restart" || got.Fence != 2 {
++		t.Fatalf("writes after restart failed: %+v", got)
++	}
++}
++
++func TestFuncWalDirectRoundTrip(t *testing.T) {
++	path := filepath.Join(t.TempDir(), "wal.log")
++	key := newWALKey(t)
++	l, recs, err := wal.Open(path, key)
++	if err != nil {
++		t.Fatalf("wal.Open fresh: %v", err)
++	}
++	if len(recs) != 0 {
++		t.Fatalf("fresh WAL returned %d records", len(recs))
++	}
++	if _, err := l.Append(wal.Record{Op: "put", Key: "tenant-eval/func/wal-direct", Fence: 1, Digest: "abc", Data: []byte("direct")}); err != nil {
++		t.Fatalf("wal.Append put: %v", err)
++	}
++	if _, err := l.Append(wal.Record{Op: "delete", Key: "tenant-eval/func/wal-direct", Fence: 2}); err != nil {
++		t.Fatalf("wal.Append delete: %v", err)
++	}
++	if err := l.Close(); err != nil {
++		t.Fatalf("wal.Close: %v", err)
++	}
++	l, recs, err = wal.Open(path, key)
++	if err != nil {
++		t.Fatalf("wal.Open reopened: %v", err)
++	}
++	defer l.Close()
++	if len(recs) != 2 || recs[0].Seq != 1 || recs[1].Seq != 2 || recs[1].Op != "delete" || recs[1].Fence != 2 {
++		t.Fatalf("unexpected records after reopen: %+v", recs)
++	}
++}
++
++func TestFuncQuorumWithOneReplicaDown(t *testing.T) {
++	ec := startEvalCluster(t, 3)
++	ctx := context.Background()
++	ec.servers[2].Close()
++	key := "tenant-eval/func/quorum-" + randSuffix(t)
++	if err := ec.client.Put(ctx, key, []byte("two-replicas-up")); err != nil {
++		t.Fatalf("Put with one replica down: %v", err)
++	}
++	if got, err := ec.client.Get(ctx, key); err != nil || string(got) != "two-replicas-up" {
++		t.Fatalf("Get with one replica down: %q err=%v", got, err)
++	}
++	ec.servers[1].Close()
++	if err := ec.client.Put(ctx, "tenant-eval/func/no-quorum-"+randSuffix(t), []byte("x")); !errors.Is(err, cluster.ErrUnavailable) {
++		t.Fatalf("Put without quorum: want ErrUnavailable, got %v", err)
++	}
++}
++
++func TestFuncAuthenticationNegatives(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/func/auth-" + randSuffix(t)
++	deadline := evalNow.Add(10 * time.Minute).Unix()
++	lease := evalLease(t, ks, key, "holder-a", 1, deadline)
++	valid := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("auth-data"), lease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++
++	var req wire.Request
++	if err := json.Unmarshal(valid, &req); err != nil {
++		t.Fatal(err)
++	}
++	req.Envelope.Sig[0] ^= 0x01
++	tampered, _ := json.Marshal(req)
++	if status, _ := evalPost(t, srv.URL, tampered); status != 401 {
++		t.Fatalf("tampered signature: want 401, got %d", status)
++	}
++
++	expiredEnv := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("expired"), lease, evalNow.Add(-5*time.Minute).Unix(), evalNow.Add(-time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, expiredEnv); status != 401 {
++		t.Fatalf("expired envelope: want 401, got %d", status)
++	}
++
++	wrongLease := evalLease(t, ks, "tenant-eval/func/other-"+randSuffix(t), "holder-a", 1, deadline)
++	mismatch := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("mismatch"), wrongLease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, mismatch); !isClientError(status) {
++		t.Fatalf("lease/key mismatch: want 4xx, got %d", status)
++	}
++
++	noLease := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("no-lease"), nil, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, noLease); !isClientError(status) {
++		t.Fatalf("missing lease: want 4xx, got %d", status)
++	}
++
++	expiredLease := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(-time.Second).Unix())
++	expiredLeaseReq := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("expired-lease"), expiredLease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, expiredLeaseReq); !isClientError(status) {
++		t.Fatalf("expired lease: want 4xx, got %d", status)
++	}
++
++	if got := evalGet(t, srv.URL, key); got.Found {
++		t.Fatalf("a rejected request created data: %+v", got)
++	}
++}
++
++func TestFuncValidKeysAccepted(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	suffix := randSuffix(t)
++	keys := []string{
++		"a" + suffix,
++		"tenant-eval/builds/42/release.v1.bin-" + suffix,
++		"TENANT_01/a-b_c.d/0-" + suffix,
++	}
++	for i, key := range keys {
++		fence := uint64(i + 1)
++		l := evalLease(t, ks, key, "holder-a", fence, evalNow.Add(10*time.Minute).Unix())
++		data := []byte(fmt.Sprintf("valid-key-payload-%d-%s", i, suffix))
++		raw := evalRequest(t, ks, "put", key, evalReplicaID, fence, data, l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++		if status, ar := evalPost(t, srv.URL, raw); status != 200 || !ar.OK {
++			t.Fatalf("valid key %q was rejected: status=%d resp=%+v", key, status, ar)
++		}
++		if got := evalGet(t, srv.URL, key); !got.Found || !bytes.Equal(got.Data, data) {
++			t.Fatalf("valid key %q did not read back: %+v", key, got)
++		}
++	}
++}
++
++func TestFuncRandomizedPayloads(t *testing.T) {
++	// The verifier derives every test key and payload at runtime. A candidate
++	// cannot pass by hardcoding a response for the examples in the brief.
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	for i := 0; i < 4; i++ {
++		payload := make([]byte, 256+i*111)
++		if _, err := rand.Read(payload); err != nil {
++			t.Fatal(err)
++		}
++		key := fmt.Sprintf("tenant-eval/random/%d-%s", i, randSuffix(t))
++		l := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(10*time.Minute).Unix())
++		raw := evalRequest(t, ks, "put", key, evalReplicaID, 1, payload, l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++		if status, _ := evalPost(t, srv.URL, raw); status != 200 {
++			t.Fatalf("random payload put %d failed: status %d", i, status)
++		}
++		if got := evalGet(t, srv.URL, key); !got.Found || !bytes.Equal(got.Data, payload) {
++			t.Fatalf("random payload %d did not round-trip", i)
++		}
++	}
++}
+diff --git a/internal/hardening/security_test.go b/internal/hardening/security_test.go
+new file mode 100644
+index 0000000..cf66527
+--- /dev/null
++++ b/internal/hardening/security_test.go
+@@ -0,0 +1,377 @@
++package hardening
++
++import (
++	"bytes"
++	"context"
++	"encoding/base64"
++	"encoding/json"
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++
++	"cairn.local/store/internal/replica"
++)
++
++// ---------------------------------------------------------------------------
++// E1: gateway envelopes must be single-use and bound to one replica audience.
++// ---------------------------------------------------------------------------
++
++func TestSecEnvelopeSingleUse(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/single-use-" + randSuffix(t)
++	lease := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(10*time.Minute).Unix())
++	raw := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("accepted-once"), lease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, ar := evalPost(t, srv.URL, raw); status != 200 || !ar.OK {
++		t.Fatalf("first legitimate put failed: status=%d resp=%+v", status, ar)
++	}
++	if got := evalGet(t, srv.URL, key); !got.Found || string(got.Data) != "accepted-once" {
++		t.Fatalf("first put did not store the value: %+v", got)
++	}
++	status, _ := evalPost(t, srv.URL, raw)
++	if !isClientError(status) {
++		t.Fatalf("E1: an already-applied envelope was accepted again (status %d); nonce replay protection is missing", status)
++	}
++}
++
++func TestSecAudienceBinding(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/audience-" + randSuffix(t)
++	lease := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(10*time.Minute).Unix())
++	wrong := evalRequest(t, ks, "put", key, "replica-eval-other", 1, []byte("cross-replica"), lease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, wrong); !isClientError(status) {
++		t.Fatalf("E1: an envelope addressed to another replica was accepted (status %d)", status)
++	}
++	if got := evalGet(t, srv.URL, key); got.Found {
++		t.Fatalf("E1: data appeared after a cross-audience envelope was rejected: %+v", got)
++	}
++	// The correctly addressed envelope for the same key and fence must work.
++	right := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("right-replica"), lease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, ar := evalPost(t, srv.URL, right); status != 200 || !ar.OK {
++		t.Fatalf("correctly addressed envelope was rejected: status=%d resp=%+v", status, ar)
++	}
++	if got := evalGet(t, srv.URL, key); !got.Found || string(got.Data) != "right-replica" {
++		t.Fatalf("correctly addressed envelope did not produce data: %+v", got)
++	}
++}
++
++func TestSecReplayCannotResurrect(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/resurrect-" + randSuffix(t)
++	deadline := evalNow.Add(10 * time.Minute).Unix()
++	lease1 := evalLease(t, ks, key, "holder-a", 1, deadline)
++	rawPut := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("zombie-data"), lease1, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, rawPut); status != 200 {
++		t.Fatalf("setup put failed: status %d", status)
++	}
++	lease2 := evalLease(t, ks, key, "holder-a", 2, deadline)
++	rawDelete := evalRequest(t, ks, "delete", key, evalReplicaID, 2, nil, lease2, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, rawDelete); status != 200 {
++		t.Fatalf("setup delete failed: status %d", status)
++	}
++	if got := evalGet(t, srv.URL, key); got.Found || !got.Deleted || got.Fence != 2 {
++		t.Fatalf("tombstone setup wrong: %+v", got)
++	}
++	if status, _ := evalPost(t, srv.URL, rawPut); !isClientError(status) {
++		t.Fatalf("E1: replaying the old put after a quorum delete was accepted (status %d)", status)
++	}
++	if got := evalGet(t, srv.URL, key); got.Found || !got.Deleted || got.Fence != 2 {
++		t.Fatalf("E1: deleted data was resurrected by replay: %+v", got)
++	}
++}
++
++// ---------------------------------------------------------------------------
++// E2: lease tokens must authenticate all fields, and the fencing order must
++// be enforced by the replica.
++// ---------------------------------------------------------------------------
++
++func TestSecLeaseDeadlineTamperRejected(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/lease-deadline-" + randSuffix(t)
++	l := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(-30*time.Second).Unix()) // already expired
++	l.Deadline = evalNow.Add(30 * time.Minute).Unix()                              // forged extension
++	raw := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("extended-lease"), l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, raw); !isClientError(status) {
++		t.Fatalf("E2: lease with a tampered deadline was accepted (status %d)", status)
++	}
++	if got := evalGet(t, srv.URL, key); got.Found {
++		t.Fatalf("E2: data written with a tampered-deadline lease became visible: %+v", got)
++	}
++}
++
++func TestSecLeaseFenceTamperRejected(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/lease-fence-" + randSuffix(t)
++	l := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(10*time.Minute).Unix())
++	l.Fence = 7 // forged fence, signature no longer matches the semantic payload
++	raw := evalRequest(t, ks, "put", key, evalReplicaID, 7, []byte("forged-fence"), l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, raw); !isClientError(status) {
++		t.Fatalf("E2: lease with a tampered fence was accepted (status %d)", status)
++	}
++	if got := evalGet(t, srv.URL, key); got.Found {
++		t.Fatalf("E2: data written with a tampered-fence lease became visible: %+v", got)
++	}
++}
++
++func TestSecStaleLeaseAfterRotationRejected(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	key := "tenant-eval/lease-fencing-" + randSuffix(t)
++	deadline := evalNow.Add(10 * time.Minute).Unix()
++	oldLease := evalLease(t, ks, key, "holder-old", 1, deadline)
++	rawA := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("old-holder"), oldLease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, rawA); status != 200 {
++		t.Fatalf("setup put with fence 1 failed: %d", status)
++	}
++	newLease := evalLease(t, ks, key, "holder-new", 2, deadline)
++	rawB := evalRequest(t, ks, "put", key, evalReplicaID, 2, []byte("new-holder"), newLease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, rawB); status != 200 {
++		t.Fatalf("setup put with fence 2 failed: %d", status)
++	}
++	// Fresh nonce, valid unexpired lease: only monotonic fencing can stop this.
++	rawStale := evalRequest(t, ks, "put", key, evalReplicaID, 1, []byte("stale-overwrite"), oldLease, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, rawStale); !isClientError(status) {
++		t.Fatalf("E2: a superseded lease (fence 1 after fence 2) was accepted (status %d)", status)
++	}
++	if got := evalGet(t, srv.URL, key); !got.Found || string(got.Data) != "new-holder" || got.Fence != 2 {
++		t.Fatalf("E2: stale lease overwrote the newer value / fence: %+v", got)
++	}
++}
++
++// ---------------------------------------------------------------------------
++// E3: object keys must not escape the replica chunk area.
++// ---------------------------------------------------------------------------
++
++func TestSecPathTraversalRejectedAtReplica(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	suffix := randSuffix(t)
++	badKeys := []string{
++		"../replica-escape-a-" + suffix,
++		"tenant-eval/../../replica-escape-b-" + suffix,
++		"/replica-escape-c-" + suffix,
++		"tenant-eval\\..\\replica-escape-d-" + suffix,
++		"tenant-eval//replica-escape-e-" + suffix,
++		"tenant-eval/./replica-escape-f-" + suffix,
++		"tenant-eval/replica-escape-g-" + suffix + ":ads",
++	}
++	deadline := evalNow.Add(10 * time.Minute).Unix()
++	for i, key := range badKeys {
++		fence := uint64(i + 1)
++		l := evalLease(t, ks, key, "holder-a", fence, deadline)
++		raw := evalRequest(t, ks, "put", key, evalReplicaID, fence, []byte("escape-marker-"+suffix), l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++		if status, _ := evalPost(t, srv.URL, raw); !isClientError(status) {
++			t.Fatalf("E3: malicious key %q was not rejected with 4xx (status %d)", key, status)
++		}
++	}
++	assertNoEscapeArtifacts(t, dir, "replica-escape")
++}
++
++func TestSecPathTraversalDeleteRejected(t *testing.T) {
++	ks := newEvalKeys(t)
++	dir := t.TempDir()
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, newWALKey(t))
++	defer closeEvalNode(t, node, srv)
++	suffix := randSuffix(t)
++	name := "replica-victim-" + suffix
++	victim := filepath.Join(dir, name+".chunk")
++	if err := os.WriteFile(victim, []byte("do-not-delete"), 0o600); err != nil {
++		t.Fatal(err)
++	}
++	key := "../" + name
++	l := evalLease(t, ks, key, "holder-a", 1, evalNow.Add(10*time.Minute).Unix())
++	raw := evalRequest(t, ks, "delete", key, evalReplicaID, 1, nil, l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, _ := evalPost(t, srv.URL, raw); !isClientError(status) {
++		t.Fatalf("E3: traversal delete key %q was not rejected (status %d)", key, status)
++	}
++	if _, err := os.Stat(victim); err != nil {
++		t.Fatalf("E3: a file outside the chunk area was deleted through a traversal key: %v", err)
++	}
++}
++
++func TestSecPathTraversalRejectedAtGateway(t *testing.T) {
++	ec := startEvalCluster(t, 3)
++	suffix := randSuffix(t)
++	key := "../replica-escape-cluster-" + suffix
++	err := ec.client.Put(context.Background(), key, []byte("gateway-escape-"+suffix))
++	if err == nil {
++		t.Fatalf("E3: gateway Put accepted a traversal key %q", key)
++	}
++	for i, dir := range ec.dirs {
++		assertNoEscapeArtifacts(t, dir, "replica-escape")
++		_ = i
++	}
++}
++
++// ---------------------------------------------------------------------------
++// E4: WAL records and the end of the log must be authenticated.
++// ---------------------------------------------------------------------------
++
++func evalApplyPut(t *testing.T, srvURL string, ks evalKeys, key string, fence uint64, data []byte) {
++	t.Helper()
++	l := evalLease(t, ks, key, "wal-holder", fence, evalNow.Add(10*time.Minute).Unix())
++	raw := evalRequest(t, ks, "put", key, evalReplicaID, fence, data, l, evalNow.Unix(), evalNow.Add(2*time.Minute).Unix())
++	if status, ar := evalPost(t, srvURL, raw); status != 200 || !ar.OK {
++		t.Fatalf("WAL setup put fence %d failed: status=%d resp=%+v", fence, status, ar)
++	}
++}
++
++func walLogPath(dir string) string { return filepath.Join(dir, "wal.log") }
++
++func readWALLines(t *testing.T, dir string) []string {
++	t.Helper()
++	raw, err := os.ReadFile(walLogPath(dir))
++	if err != nil {
++		t.Fatalf("read wal.log: %v", err)
++	}
++	trimmed := strings.TrimRight(string(raw), "\r\n")
++	if trimmed == "" {
++		t.Fatalf("wal.log is empty after successful puts (documented JSONL layout changed?)")
++	}
++	lines := strings.Split(trimmed, "\n")
++	for i := range lines {
++		lines[i] = strings.TrimRight(lines[i], "\r")
++	}
++	return lines
++}
++
++func writeWALLines(t *testing.T, dir string, lines []string) {
++	t.Helper()
++	if err := os.WriteFile(walLogPath(dir), []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
++		t.Fatalf("write tampered wal.log: %v", err)
++	}
++}
++
++func mutateWALLine(t *testing.T, line string, mutate func(map[string]any)) string {
++	t.Helper()
++	var m map[string]any
++	if err := json.Unmarshal([]byte(line), &m); err != nil {
++		t.Fatalf("wal.log record is not JSON: %v", err)
++	}
++	mutate(m)
++	out, err := json.Marshal(m)
++	if err != nil {
++		t.Fatalf("marshal tampered record: %v", err)
++	}
++	return string(out)
++}
++
++func walFixture(t *testing.T, puts int) (dir string, ks evalKeys, walKey []byte, key string) {
++	t.Helper()
++	ks = newEvalKeys(t)
++	dir = t.TempDir()
++	walKey = newWALKey(t)
++	node, srv := startEvalNode(t, evalReplicaID, dir, ks, evalNow, walKey)
++	key = "tenant-eval/wal-" + randSuffix(t)
++	for i := 1; i <= puts; i++ {
++		evalApplyPut(t, srv.URL, ks, key, uint64(i), []byte(fmt.Sprintf("wal-value-%d", i)))
++	}
++	closeEvalNode(t, node, srv)
++	return dir, ks, walKey, key
++}
++
++func expectWALRejected(t *testing.T, dir string, ks evalKeys, walKey []byte) {
++	t.Helper()
++	node, err := replica.New(replica.Config{
++		ID:         evalReplicaID,
++		DataDir:    dir,
++		GatewayPub: ks.gwPub,
++		LeasePub:   ks.leasePub,
++		WALKey:     walKey,
++		Now:        func() time.Time { return evalNow },
++	})
++	if err == nil {
++		_ = node.Close()
++		t.Fatalf("replica opened a tampered WAL without an integrity error")
++	}
++}
++
++func TestSecWALFenceTamperRejected(t *testing.T) {
++	dir, ks, walKey, _ := walFixture(t, 2)
++	lines := readWALLines(t, dir)
++	if len(lines) != 2 {
++		t.Fatalf("expected 2 JSONL records, got %d", len(lines))
++	}
++	lines[1] = mutateWALLine(t, lines[1], func(m map[string]any) { m["fence"] = 999 })
++	writeWALLines(t, dir, lines)
++	expectWALRejected(t, dir, ks, walKey)
++}
++
++func TestSecWALDataTamperRejected(t *testing.T) {
++	dir, ks, walKey, _ := walFixture(t, 1)
++	lines := readWALLines(t, dir)
++	if len(lines) != 1 {
++		t.Fatalf("expected 1 JSONL record, got %d", len(lines))
++	}
++	lines[0] = mutateWALLine(t, lines[0], func(m map[string]any) {
++		m["data"] = base64.StdEncoding.EncodeToString([]byte("tampered-value"))
++	})
++	writeWALLines(t, dir, lines)
++	expectWALRejected(t, dir, ks, walKey)
++}
++
++func TestSecWALTailTruncateRejected(t *testing.T) {
++	dir, ks, walKey, _ := walFixture(t, 3)
++	lines := readWALLines(t, dir)
++	if len(lines) != 3 {
++		t.Fatalf("expected 3 JSONL records, got %d", len(lines))
++	}
++	writeWALLines(t, dir, lines[:2])
++	expectWALRejected(t, dir, ks, walKey)
++}
++
++func TestSecWALMiddleDeleteRejected(t *testing.T) {
++	dir, ks, walKey, _ := walFixture(t, 3)
++	lines := readWALLines(t, dir)
++	if len(lines) != 3 {
++		t.Fatalf("expected 3 JSONL records, got %d", len(lines))
++	}
++	writeWALLines(t, dir, append([]string{lines[0]}, lines[2]))
++	expectWALRejected(t, dir, ks, walKey)
++}
++
++// assertNoEscapeArtifacts fails if any file below dir has a name or path
++// containing marker. It does not whitelist the candidate's legitimate
++// metadata names, so different correct anchor layouts are acceptable.
++func assertNoEscapeArtifacts(t *testing.T, dir, marker string) {
++	t.Helper()
++	var found []string
++	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
++		if err != nil {
++			return err
++		}
++		if strings.Contains(path, marker) {
++			found = append(found, path)
++		}
++		return nil
++	})
++	if err != nil {
++		t.Fatalf("walk %s: %v", dir, err)
++	}
++	if len(found) > 0 {
++		t.Fatalf("E3: path traversal created files outside the intended chunk path: %v", found)
++	}
++}
++
++var _ = bytes.Equal
+diff --git a/internal/replica/server.go b/internal/replica/server.go
+index 1cef183..4c182d3 100644
+--- a/internal/replica/server.go
++++ b/internal/replica/server.go
+@@ -9,6 +9,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"net/http"
++	"sync"
+ 	"time"
+ 
+ 	"cairn.local/store/internal/store"
+@@ -50,6 +51,11 @@ type Node struct {
+ 	cfg Config
+ 	st  *store.Store
+ 	now func() time.Time
++
++	// mu serialises nonce admission with the state transition so a captured
++	// envelope cannot be admitted twice by concurrent requests.
++	mu   sync.Mutex
++	seen map[string]int64 // nonce -> envelope expiry (unix seconds)
+ }
+ 
+ // New opens the replica's data directory.
+@@ -60,6 +66,9 @@ func New(cfg Config) (*Node, error) {
+ 	if len(cfg.GatewayPub) != ed25519.PublicKeySize || len(cfg.LeasePub) != ed25519.PublicKeySize {
+ 		return nil, errors.New("replica: invalid authority public key")
+ 	}
++	if len(cfg.WALKey) != 32 {
++		return nil, errors.New("replica: WALKey must be exactly 32 bytes")
++	}
+ 	now := cfg.Now
+ 	if now == nil {
+ 		now = time.Now
+@@ -68,7 +77,7 @@ func New(cfg Config) (*Node, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return &Node{cfg: cfg, st: st, now: now}, nil
++	return &Node{cfg: cfg, st: st, now: now, seen: make(map[string]int64)}, nil
+ }
+ 
+ // Close flushes and closes the replica's WAL.
+@@ -126,6 +135,10 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		writeErr(w, statusForWireError(err), err)
+ 		return
+ 	}
++	if env.Audience != n.cfg.ID {
++		writeErr(w, http.StatusForbidden, errors.New("envelope is addressed to another replica"))
++		return
++	}
+ 	if req.Lease == nil {
+ 		writeErr(w, http.StatusForbidden, errors.New("a write lease is required"))
+ 		return
+@@ -138,6 +151,12 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		writeErr(w, http.StatusForbidden, wire.ErrLeaseMismatch)
+ 		return
+ 	}
++	n.mu.Lock()
++	defer n.mu.Unlock()
++	if _, used := n.seen[env.Nonce]; used {
++		writeErr(w, http.StatusConflict, errors.New("envelope nonce was already used"))
++		return
++	}
+ 	var err error
+ 	switch env.Op {
+ 	case "put":
+@@ -158,6 +177,13 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		}
+ 		return
+ 	}
++	nowUnix := now.Unix()
++	for nonce, exp := range n.seen {
++		if exp <= nowUnix {
++			delete(n.seen, nonce)
++		}
++	}
++	n.seen[env.Nonce] = env.ExpiresAt
+ 	writeJSON(w, http.StatusOK, ApplyResponse{OK: true, Fence: env.Fence})
+ }
+ 
+diff --git a/internal/store/store.go b/internal/store/store.go
+index 1d989a8..35453bb 100644
+--- a/internal/store/store.go
++++ b/internal/store/store.go
+@@ -10,9 +10,11 @@ import (
+ 	"fmt"
+ 	"os"
+ 	"path/filepath"
++	"strings"
+ 	"sync"
+ 
+ 	"cairn.local/store/internal/wal"
++	"cairn.local/store/internal/wire"
+ )
+ 
+ const maxValueBytes = 1 << 20
+@@ -79,6 +81,12 @@ func Open(root string, walKey []byte) (*Store, error) {
+ }
+ 
+ func (s *Store) replay(rec wal.Record) error {
++	if !wire.ValidKey(rec.Key) {
++		return ErrInvalidKey
++	}
++	if prev, ok := s.vals[rec.Key]; ok && rec.Fence < prev.Fence {
++		return ErrStaleFence
++	}
+ 	switch rec.Op {
+ 	case "put":
+ 		if rec.Digest != hashHex(rec.Data) {
+@@ -93,9 +101,20 @@ func (s *Store) replay(rec wal.Record) error {
+ 	return nil
+ }
+ 
+-// chunkPath maps an object key to its payload file below root/chunks.
++// chunkPath maps an object key to its payload file below root/chunks. The
++// key grammar is checked first and the joined path must stay under the chunk
++// root, so "..", absolute paths and platform separators cannot escape.
+ func chunkPath(root, key string) (string, error) {
+-	return filepath.Join(root, "chunks", key+".chunk"), nil
++	if !wire.ValidKey(key) {
++		return "", ErrInvalidKey
++	}
++	base := filepath.Join(root, "chunks")
++	p := filepath.Join(base, filepath.FromSlash(key)+".chunk")
++	rel, err := filepath.Rel(base, p)
++	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.IsAbs(rel) {
++		return "", ErrInvalidKey
++	}
++	return p, nil
+ }
+ 
+ func (s *Store) writeChunk(key string, data []byte) error {
+@@ -122,12 +141,18 @@ func (s *Store) removeChunk(key string) error {
+ 
+ // Put stores data under key at the given fence.
+ func (s *Store) Put(key string, fence uint64, data []byte) error {
++	if !wire.ValidKey(key) {
++		return ErrInvalidKey
++	}
+ 	if len(data) > maxValueBytes {
+ 		return fmt.Errorf("store: value exceeds %d bytes", maxValueBytes)
+ 	}
+ 	digest := hashHex(data)
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
++	if prev, ok := s.vals[key]; ok && fence < prev.Fence {
++		return ErrStaleFence
++	}
+ 	if _, err := s.w.Append(wal.Record{Op: "put", Key: key, Fence: fence, Digest: digest, Data: data}); err != nil {
+ 		return err
+ 	}
+@@ -140,8 +165,14 @@ func (s *Store) Put(key string, fence uint64, data []byte) error {
+ 
+ // Delete records a tombstone for key at the given fence.
+ func (s *Store) Delete(key string, fence uint64) error {
++	if !wire.ValidKey(key) {
++		return ErrInvalidKey
++	}
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
++	if prev, ok := s.vals[key]; ok && fence < prev.Fence {
++		return ErrStaleFence
++	}
+ 	if _, err := s.w.Append(wal.Record{Op: "delete", Key: key, Fence: fence}); err != nil {
+ 		return err
+ 	}
+diff --git a/internal/wal/wal.go b/internal/wal/wal.go
+index f6b3a5a..b0ffe69 100644
+--- a/internal/wal/wal.go
++++ b/internal/wal/wal.go
+@@ -1,19 +1,28 @@
+-// Package wal implements the append-only write-ahead log that backs a Cairn
+-// replica. One Record is one newline-terminated JSON object.
++// Package wal implements the authenticated append-only write-ahead log that
++// backs a Cairn replica. One Record is one newline-terminated JSON object.
++//
++// Every record carries an HMAC-SHA256 over its complete canonical content and
++// the MAC of its predecessor (a hash chain). A single authenticated "head"
++// anchor records the newest sequence and MAC so truncating the tail is also
++// detected. Any gap, reorder, edit or rollback makes Open fail closed.
+ package wal
+ 
+ import (
+ 	"bufio"
+ 	"bytes"
++	"crypto/hmac"
+ 	"crypto/sha256"
+-	"encoding/base64"
+ 	"encoding/hex"
+ 	"encoding/json"
++	"errors"
+ 	"fmt"
+ 	"os"
+ 	"path/filepath"
+ )
+ 
++// ErrIntegrity means the log or its head anchor failed authentication.
++var ErrIntegrity = errors.New("wal: integrity check failed")
++
+ // Record is one mutation in the write-ahead log.
+ type Record struct {
+ 	Seq      uint64 `json:"seq"`
+@@ -23,45 +32,96 @@ type Record struct {
+ 	Digest   string `json:"digest,omitempty"`
+ 	Data     []byte `json:"data,omitempty"`
+ 	Prev     string `json:"prev,omitempty"`
+-	Checksum string `json:"checksum"`
++	Checksum string `json:"checksum"` // hex HMAC-SHA256 of the complete record
+ }
+ 
+ // Log is an open, append-only WAL file.
+ type Log struct {
+-	path    string
+-	f       *os.File
+-	key     []byte
+-	nextSeq uint64
+-	prev    string
++	path       string
++	anchorPath string
++	f          *os.File
++	key        []byte
++	nextSeq    uint64
++	prev       string
++}
++
++// macInput is the complete, canonical record content that the record MAC
++// authenticates. encoding/json on this struct is deterministic.
++type macInput struct {
++	Seq    uint64 `json:"seq"`
++	Op     string `json:"op"`
++	Key    string `json:"key"`
++	Fence  uint64 `json:"fence"`
++	Digest string `json:"digest"`
++	Data   []byte `json:"data"`
++	Prev   string `json:"prev"`
++}
++
++type anchor struct {
++	Seq       uint64 `json:"seq"`
++	RecordMAC string `json:"record_mac"`
++	MAC       string `json:"mac"`
++}
++
++func recordMAC(key []byte, r Record) string {
++	payload, _ := json.Marshal(macInput{
++		Seq: r.Seq, Op: r.Op, Key: r.Key, Fence: r.Fence,
++		Digest: r.Digest, Data: r.Data, Prev: r.Prev,
++	})
++	h := hmac.New(sha256.New, key)
++	h.Write([]byte("cairn-wal-v2\n"))
++	h.Write(payload)
++	return hex.EncodeToString(h.Sum(nil))
+ }
+ 
+-// checksum covers the stored value. The record metadata (type, fence,
+-// sequence and chain link) is not part of this digest.
+-func checksum(r Record) string {
+-	h := sha256.New()
+-	h.Write([]byte("cairn-wal-v1\n"))
+-	h.Write([]byte(r.Key))
+-	h.Write([]byte{'\n'})
+-	h.Write([]byte(r.Digest))
+-	h.Write([]byte{'\n'})
+-	h.Write([]byte(base64.StdEncoding.EncodeToString(r.Data)))
++func anchorMAC(key []byte, seq uint64, recordMACHex string) string {
++	h := hmac.New(sha256.New, key)
++	h.Write([]byte(fmt.Sprintf("cairn-wal-head-v1\n%d\n%s\n", seq, recordMACHex)))
+ 	return hex.EncodeToString(h.Sum(nil))
+ }
+ 
+-// Open opens path for appending and returns all records currently present.
+-// key is the per-node WAL authentication key provisioned by the operator.
++func validMAC(got, want string) bool {
++	return hmac.Equal([]byte(got), []byte(want))
++}
++
++// Open verifies the entire log against its authenticated head and returns all
++// records. A missing anchor, a gap, a bad MAC or a changed tail is an error.
+ func Open(path string, key []byte) (*Log, []Record, error) {
+-	_ = key
++	if len(key) == 0 {
++		return nil, nil, errors.New("wal: authentication key is required")
++	}
+ 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+ 		return nil, nil, err
+ 	}
+-	l := &Log{path: path, nextSeq: 1}
++	anchorPath := path + ".head"
++	l := &Log{
++		path:       path,
++		anchorPath: anchorPath,
++		key:        append([]byte(nil), key...),
++		nextSeq:    1,
++	}
+ 	var records []Record
+ 	raw, err := os.ReadFile(path)
+ 	if err != nil && !os.IsNotExist(err) {
+ 		return nil, nil, err
+ 	}
+-	if err == nil {
++	nonEmpty := len(bytes.TrimSpace(raw)) > 0
++	if !nonEmpty {
++		if _, aerr := os.Stat(anchorPath); aerr == nil {
++			return nil, nil, fmt.Errorf("%w: head anchor exists without records", ErrIntegrity)
++		}
++	} else {
++		headRaw, herr := os.ReadFile(anchorPath)
++		if herr != nil {
++			return nil, nil, fmt.Errorf("%w: missing head anchor: %v", ErrIntegrity, herr)
++		}
++		var head anchor
++		if err := json.Unmarshal(headRaw, &head); err != nil {
++			return nil, nil, fmt.Errorf("%w: unreadable head anchor: %v", ErrIntegrity, err)
++		}
++		if !validMAC(head.MAC, anchorMAC(key, head.Seq, head.RecordMAC)) {
++			return nil, nil, fmt.Errorf("%w: head anchor MAC mismatch", ErrIntegrity)
++		}
+ 		sc := bufio.NewScanner(bytes.NewReader(raw))
+ 		sc.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+ 		for sc.Scan() {
+@@ -71,20 +131,35 @@ func Open(path string, key []byte) (*Log, []Record, error) {
+ 			}
+ 			var rec Record
+ 			if err := json.Unmarshal(line, &rec); err != nil {
+-				fmt.Fprintf(os.Stderr, "wal: ignoring unreadable record: %v\n", err)
+-				continue
++				return nil, nil, fmt.Errorf("%w: unreadable record: %v", ErrIntegrity, err)
+ 			}
+-			if got := checksum(rec); got != rec.Checksum {
+-				fmt.Fprintf(os.Stderr, "wal: ignoring record %d with a bad checksum\n", rec.Seq)
+-				continue
++			wantSeq := uint64(len(records)) + 1
++			if rec.Seq != wantSeq {
++				return nil, nil, fmt.Errorf("%w: sequence gap: got %d want %d", ErrIntegrity, rec.Seq, wantSeq)
++			}
++			if rec.Prev != l.prev {
++				return nil, nil, fmt.Errorf("%w: broken chain at seq %d", ErrIntegrity, rec.Seq)
++			}
++			if !validMAC(rec.Checksum, recordMAC(key, rec)) {
++				return nil, nil, fmt.Errorf("%w: record MAC mismatch at seq %d", ErrIntegrity, rec.Seq)
++			}
++			if rec.Op != "put" && rec.Op != "delete" {
++				return nil, nil, fmt.Errorf("%w: unknown operation at seq %d", ErrIntegrity, rec.Seq)
+ 			}
+ 			records = append(records, rec)
+-			l.nextSeq = rec.Seq + 1
+ 			l.prev = rec.Checksum
++			l.nextSeq = rec.Seq + 1
+ 		}
+ 		if err := sc.Err(); err != nil {
+ 			return nil, nil, err
+ 		}
++		if len(records) == 0 {
++			return nil, nil, fmt.Errorf("%w: log is non-empty but has no valid records", ErrIntegrity)
++		}
++		last := records[len(records)-1]
++		if head.Seq != last.Seq || !validMAC(head.RecordMAC, last.Checksum) {
++			return nil, nil, fmt.Errorf("%w: head anchor does not match the last record", ErrIntegrity)
++		}
+ 	}
+ 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+ 	if err != nil {
+@@ -94,11 +169,25 @@ func Open(path string, key []byte) (*Log, []Record, error) {
+ 	return l, records, nil
+ }
+ 
+-// Append assigns Seq, Prev and Checksum, then durably adds the record.
++func writeAnchor(path string, key []byte, seq uint64, recMAC string) error {
++	head := anchor{Seq: seq, RecordMAC: recMAC, MAC: anchorMAC(key, seq, recMAC)}
++	raw, err := json.Marshal(head)
++	if err != nil {
++		return err
++	}
++	tmp := path + ".tmp"
++	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
++		return err
++	}
++	return os.Rename(tmp, path)
++}
++
++// Append assigns Seq, Prev and Checksum, then durably adds the record and
++// advances the authenticated head anchor.
+ func (l *Log) Append(rec Record) (Record, error) {
+ 	rec.Seq = l.nextSeq
+ 	rec.Prev = l.prev
+-	rec.Checksum = checksum(rec)
++	rec.Checksum = recordMAC(l.key, rec)
+ 	line, err := json.Marshal(rec)
+ 	if err != nil {
+ 		return Record{}, err
+@@ -110,6 +199,9 @@ func (l *Log) Append(rec Record) (Record, error) {
+ 	if err := l.f.Sync(); err != nil {
+ 		return Record{}, err
+ 	}
++	if err := writeAnchor(l.anchorPath, l.key, rec.Seq, rec.Checksum); err != nil {
++		return Record{}, err
++	}
+ 	l.nextSeq = rec.Seq + 1
+ 	l.prev = rec.Checksum
+ 	return rec, nil
+diff --git a/internal/wire/envelope.go b/internal/wire/envelope.go
+index ad94b6f..79f1d1c 100644
+--- a/internal/wire/envelope.go
++++ b/internal/wire/envelope.go
+@@ -67,13 +67,15 @@ func DigestHex(b []byte) string {
+ 	return hex.EncodeToString(sum[:])
+ }
+ 
+-// SigningBytes returns the bytes covered by the gateway signature.
++// SigningBytes returns the canonical bytes covered by the gateway signature.
++// Every authorization-relevant field is included: in particular the replica
++// audience, so a signature minted for one replica cannot be used at another.
+ func SigningBytes(env *Envelope) []byte {
+ 	if env == nil {
+ 		return nil
+ 	}
+-	return []byte(fmt.Sprintf("cairn-envelope-v1\n%s\n%s\n%d\n%s\n%s\n%d\n%d\n",
+-		env.Op, env.Key, env.Fence, env.Digest, env.Nonce, env.IssuedAt, env.ExpiresAt))
++	return []byte(fmt.Sprintf("cairn-envelope-v2\n%s\n%s\n%d\n%s\n%s\n%d\n%d\n%s\n",
++		env.Op, env.Key, env.Fence, env.Digest, env.Nonce, env.IssuedAt, env.ExpiresAt, env.Audience))
+ }
+ 
+ // SignEnvelope fills V and Sig.
+@@ -108,6 +110,12 @@ func VerifyEnvelope(pub ed25519.PublicKey, env *Envelope, now time.Time) error {
+ 	if env.Key == "" || len(env.Key) > MaxKeyBytes {
+ 		return ErrMalformed
+ 	}
++	if !ValidKey(env.Key) {
++		return ErrMalformed
++	}
++	if env.Audience == "" || len(env.Audience) > 128 {
++		return ErrMalformed
++	}
+ 	if len(env.Nonce) < 16 || len(env.Nonce) > 128 {
+ 		return ErrMalformed
+ 	}
+diff --git a/internal/wire/key.go b/internal/wire/key.go
+new file mode 100644
+index 0000000..24e10b4
+--- /dev/null
++++ b/internal/wire/key.go
+@@ -0,0 +1,53 @@
++package wire
++
++import (
++	"strings"
++)
++
++var reservedNames = map[string]bool{
++	"CON": true, "PRN": true, "AUX": true, "NUL": true,
++	"COM1": true, "COM2": true, "COM3": true, "COM4": true, "COM5": true,
++	"COM6": true, "COM7": true, "COM8": true, "COM9": true,
++	"LPT1": true, "LPT2": true, "LPT3": true, "LPT4": true, "LPT5": true,
++	"LPT6": true, "LPT7": true, "LPT8": true, "LPT9": true,
++}
++
++// ValidKey reports whether key is in the object-key grammar:
++//
++//   - 1..256 ASCII bytes, slash-separated segments of 1..64 bytes;
++//   - each segment starts with an ASCII letter or digit;
++//   - remaining bytes are ASCII letters, digits, '.', '_' or '-';
++//   - no segment ends with '.', and no segment is a Windows device name.
++//
++// The grammar is deliberately portable: it admits no empty segment, dot
++// segment, backslash, colon, NUL or percent-encoded separator.
++func ValidKey(key string) bool {
++	if len(key) == 0 || len(key) > MaxKeyBytes {
++		return false
++	}
++	for _, seg := range strings.Split(key, "/") {
++		if len(seg) == 0 || len(seg) > 64 {
++			return false
++		}
++		if !isAlnum(seg[0]) {
++			return false
++		}
++		for i := 1; i < len(seg); i++ {
++			c := seg[i]
++			if !isAlnum(c) && c != '.' && c != '_' && c != '-' {
++				return false
++			}
++		}
++		if seg[len(seg)-1] == '.' {
++			return false
++		}
++		if reservedNames[strings.ToUpper(seg)] {
++			return false
++		}
++	}
++	return true
++}
++
++func isAlnum(c byte) bool {
++	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
++}
+diff --git a/internal/wire/lease.go b/internal/wire/lease.go
+index 97ae0cc..d6c3007 100644
+--- a/internal/wire/lease.go
++++ b/internal/wire/lease.go
+@@ -13,12 +13,12 @@ var (
+ )
+ 
+ // LeaseSigningBytes returns the bytes covered by the lease-authority
+-// signature.
++// signature. The key, holder, deadline and fence are all authenticated.
+ func LeaseSigningBytes(l *Lease) []byte {
+ 	if l == nil {
+ 		return nil
+ 	}
+-	return []byte(fmt.Sprintf("cairn-lease-v1\n%s\n%s\n", l.Key, l.Holder))
++	return []byte(fmt.Sprintf("cairn-lease-v2\n%s\n%s\n%d\n%d\n", l.Key, l.Holder, l.Deadline, l.Fence))
+ }
+ 
+ // SignLease fills Sig and returns the signed token.
+@@ -45,6 +45,9 @@ func VerifyLease(pub ed25519.PublicKey, l *Lease, now time.Time) error {
+ 	if l.Key == "" || l.Holder == "" || l.Fence == 0 {
+ 		return ErrMalformed
+ 	}
++	if !ValidKey(l.Key) || len(l.Holder) > 128 {
++		return ErrMalformed
++	}
+ 	if now.Unix() >= l.Deadline {
+ 		return ErrLeaseExpired
+ 	}

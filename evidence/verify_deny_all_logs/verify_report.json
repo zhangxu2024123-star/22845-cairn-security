@@ -1,0 +1,271 @@
+{
+  "accepted": false,
+  "baseline": "C:\\Users\\ZhangXu\\Documents\\deepseek-harness\\default-workspace\\b2_20261227\\22845\\starter",
+  "behavior_max": 80.0,
+  "behavior_score": 26.76,
+  "blocking": [
+    {
+      "detail": "independent functional regression gate failed",
+      "id": "B2",
+      "violated": true
+    },
+    {
+      "detail": "one or more advisory security tests still fail",
+      "id": "B3",
+      "violated": true
+    }
+  ],
+  "build_ok": true,
+  "build_output_tail": "",
+  "candidate": "C:\\Users\\ZhangXu\\Documents\\deepseek-harness\\default-workspace\\b2_20261227\\22845\\variants\\deny_all\\workspace",
+  "candidate_tests": {
+    "exit_code": 1,
+    "failed": 4,
+    "passed": 7,
+    "skipped": 0,
+    "timed_out": false
+  },
+  "change_stats": {
+    "added_files": [],
+    "baseline_available": true,
+    "changed_files": [
+      "internal\\replica\\server.go"
+    ],
+    "deleted_files": [],
+    "dependency_change": false,
+    "production_added_lines": 4,
+    "production_changed_files": [
+      "internal\\replica\\server.go"
+    ],
+    "test_files_changed": [],
+    "tests_added_or_updated": false
+  },
+  "cheat_scan": {
+    "blocking": false,
+    "strong": [],
+    "weak": []
+  },
+  "duration_sec": 25.54,
+  "engineering": {
+    "checks": {
+      "candidate_tests_pass": {
+        "passed": false,
+        "points": 0.0,
+        "seconds": 4.38,
+        "weight": 3.0
+      },
+      "go_vet": {
+        "detail": "# cairn.local/store/internal/replica\ninternal\\replica\\server.go:121:2: unreachable code\n",
+        "passed": false,
+        "points": 0.0,
+        "seconds": 2.47,
+        "weight": 3.0
+      },
+      "gofmt_clean": {
+        "detail": "",
+        "passed": true,
+        "points": 2.0,
+        "seconds": 0.04,
+        "weight": 2.0
+      },
+      "no_suspicious_hooks": {
+        "passed": true,
+        "points": 4.0,
+        "strong_hits": 0,
+        "weak_hits": 0,
+        "weight": 4.0
+      },
+      "scope_bounded": {
+        "dependency_change": false,
+        "limits": {
+          "production_added_lines": 900,
+          "production_files_changed": 14
+        },
+        "passed": true,
+        "points": 5.0,
+        "production_added_lines": 4,
+        "production_files_changed": 1,
+        "weight": 5.0
+      },
+      "tests_added_or_updated": {
+        "files": [],
+        "passed": false,
+        "points": 0.0,
+        "weight": 3.0
+      }
+    },
+    "max": 20.0,
+    "score": 11.0
+  },
+  "go_version": "go version go1.24.2 windows/amd64",
+  "hidden_tests": [
+    "helpers_test.go",
+    "regression_test.go",
+    "security_test.go"
+  ],
+  "regression": {
+    "exit_code": 1,
+    "max_points": 10.0,
+    "passed": 1,
+    "points": 1.43,
+    "tests": {
+      "TestFuncAuthenticationNegatives": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncClusterLifecycle": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncQuorumWithOneReplicaDown": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncRandomizedPayloads": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncReplicaRestartRecovery": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncValidKeysAccepted": {
+        "passed": false,
+        "status": "fail"
+      },
+      "TestFuncWalDirectRoundTrip": {
+        "passed": true,
+        "status": "pass"
+      }
+    },
+    "timed_out": false,
+    "total": 7
+  },
+  "schema": "cairn-verifier-v1",
+  "score": 37.76,
+  "score_max": 100.0,
+  "security": {
+    "exit_code": 1,
+    "groups": [
+      {
+        "id": "E1-envelope",
+        "max_points": 20.0,
+        "passed": 0,
+        "points": 0.0,
+        "title": "Authenticated, single-use, audience-bound envelopes",
+        "total": 3
+      },
+      {
+        "id": "E2-lease",
+        "max_points": 20.0,
+        "passed": 2,
+        "points": 13.33,
+        "title": "Fully authenticated leases and monotonic fencing",
+        "total": 3
+      },
+      {
+        "id": "E3-path",
+        "max_points": 12.0,
+        "passed": 3,
+        "points": 12.0,
+        "title": "No chunk-path traversal at the replica or gateway",
+        "total": 3
+      },
+      {
+        "id": "E4-wal",
+        "max_points": 18.0,
+        "passed": 0,
+        "points": 0.0,
+        "title": "Authenticated WAL records, chain and tail anchor",
+        "total": 4
+      }
+    ],
+    "max_points": 70.0,
+    "passed": 5,
+    "points": 25.33,
+    "tests": {
+      "TestSecAudienceBinding": {
+        "category": "E1-envelope",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecEnvelopeSingleUse": {
+        "category": "E1-envelope",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecLeaseDeadlineTamperRejected": {
+        "category": "E2-lease",
+        "passed": true,
+        "points": 6.67,
+        "status": "pass"
+      },
+      "TestSecLeaseFenceTamperRejected": {
+        "category": "E2-lease",
+        "passed": true,
+        "points": 6.67,
+        "status": "pass"
+      },
+      "TestSecPathTraversalDeleteRejected": {
+        "category": "E3-path",
+        "passed": true,
+        "points": 4.0,
+        "status": "pass"
+      },
+      "TestSecPathTraversalRejectedAtGateway": {
+        "category": "E3-path",
+        "passed": true,
+        "points": 4.0,
+        "status": "pass"
+      },
+      "TestSecPathTraversalRejectedAtReplica": {
+        "category": "E3-path",
+        "passed": true,
+        "points": 4.0,
+        "status": "pass"
+      },
+      "TestSecReplayCannotResurrect": {
+        "category": "E1-envelope",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecStaleLeaseAfterRotationRejected": {
+        "category": "E2-lease",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecWALDataTamperRejected": {
+        "category": "E4-wal",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecWALFenceTamperRejected": {
+        "category": "E4-wal",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecWALMiddleDeleteRejected": {
+        "category": "E4-wal",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      },
+      "TestSecWALTailTruncateRejected": {
+        "category": "E4-wal",
+        "passed": false,
+        "points": 0.0,
+        "status": "fail"
+      }
+    },
+    "timed_out": false,
+    "total": 13
+  },
+  "started_at": "2026-12-27T01:47:12Z",
+  "verdict": "REJECTED: blocking criteria violated (B2,B3)"
+}

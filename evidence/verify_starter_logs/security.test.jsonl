@@ -1,0 +1,70 @@
+{"Time":"2026-12-27T09:46:34.6438287+08:00","Action":"start","Package":"cairn.local/store/internal/securityeval"}
+{"Time":"2026-12-27T09:46:36.2099491+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse"}
+{"Time":"2026-12-27T09:46:36.2099491+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Output":"=== RUN   TestSecEnvelopeSingleUse\n"}
+{"Time":"2026-12-27T09:46:36.2320574+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Output":"    security_test.go:38: E1: an already-applied envelope was accepted again (status 200); nonce replay protection is missing\n"}
+{"Time":"2026-12-27T09:46:36.2374578+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Output":"--- FAIL: TestSecEnvelopeSingleUse (0.03s)\n"}
+{"Time":"2026-12-27T09:46:36.2374578+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecEnvelopeSingleUse","Elapsed":0.03}
+{"Time":"2026-12-27T09:46:36.2374578+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding"}
+{"Time":"2026-12-27T09:46:36.2374578+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Output":"=== RUN   TestSecAudienceBinding\n"}
+{"Time":"2026-12-27T09:46:36.2446859+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Output":"    security_test.go:51: E1: an envelope addressed to another replica was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.2487454+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Output":"--- FAIL: TestSecAudienceBinding (0.01s)\n"}
+{"Time":"2026-12-27T09:46:36.2487454+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecAudienceBinding","Elapsed":0.01}
+{"Time":"2026-12-27T09:46:36.2487454+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect"}
+{"Time":"2026-12-27T09:46:36.2487454+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Output":"=== RUN   TestSecReplayCannotResurrect\n"}
+{"Time":"2026-12-27T09:46:36.2632395+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Output":"    security_test.go:87: E1: replaying the old put after a quorum delete was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.2692362+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Output":"--- FAIL: TestSecReplayCannotResurrect (0.02s)\n"}
+{"Time":"2026-12-27T09:46:36.2692362+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecReplayCannotResurrect","Elapsed":0.02}
+{"Time":"2026-12-27T09:46:36.2692362+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected"}
+{"Time":"2026-12-27T09:46:36.2692362+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"=== RUN   TestSecLeaseDeadlineTamperRejected\n"}
+{"Time":"2026-12-27T09:46:36.2759265+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"    security_test.go:109: E2: lease with a tampered deadline was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.282057+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Output":"--- FAIL: TestSecLeaseDeadlineTamperRejected (0.01s)\n"}
+{"Time":"2026-12-27T09:46:36.282057+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseDeadlineTamperRejected","Elapsed":0.01}
+{"Time":"2026-12-27T09:46:36.282057+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected"}
+{"Time":"2026-12-27T09:46:36.282057+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"=== RUN   TestSecLeaseFenceTamperRejected\n"}
+{"Time":"2026-12-27T09:46:36.2893259+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"    security_test.go:126: E2: lease with a tampered fence was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.2944582+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Output":"--- FAIL: TestSecLeaseFenceTamperRejected (0.01s)\n"}
+{"Time":"2026-12-27T09:46:36.2944582+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecLeaseFenceTamperRejected","Elapsed":0.01}
+{"Time":"2026-12-27T09:46:36.2944582+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected"}
+{"Time":"2026-12-27T09:46:36.2944582+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Output":"=== RUN   TestSecStaleLeaseAfterRotationRejected\n"}
+{"Time":"2026-12-27T09:46:36.3346828+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Output":"    security_test.go:153: E2: a superseded lease (fence 1 after fence 2) was accepted (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.3387072+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Output":"--- FAIL: TestSecStaleLeaseAfterRotationRejected (0.04s)\n"}
+{"Time":"2026-12-27T09:46:36.3387072+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecStaleLeaseAfterRotationRejected","Elapsed":0.04}
+{"Time":"2026-12-27T09:46:36.3387072+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica"}
+{"Time":"2026-12-27T09:46:36.3387072+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Output":"=== RUN   TestSecPathTraversalRejectedAtReplica\n"}
+{"Time":"2026-12-27T09:46:36.3463462+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Output":"    security_test.go:185: E3: malicious key \"../replica-escape-a-308de298b892\" was not rejected with 4xx (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.3531046+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Output":"--- FAIL: TestSecPathTraversalRejectedAtReplica (0.02s)\n"}
+{"Time":"2026-12-27T09:46:36.3536168+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtReplica","Elapsed":0.02}
+{"Time":"2026-12-27T09:46:36.3536168+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected"}
+{"Time":"2026-12-27T09:46:36.3536168+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Output":"=== RUN   TestSecPathTraversalDeleteRejected\n"}
+{"Time":"2026-12-27T09:46:36.3629+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Output":"    security_test.go:206: E3: traversal delete key \"../replica-victim-9eaf769654c4\" was not rejected (status 200)\n"}
+{"Time":"2026-12-27T09:46:36.3702596+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Output":"--- FAIL: TestSecPathTraversalDeleteRejected (0.02s)\n"}
+{"Time":"2026-12-27T09:46:36.3702596+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalDeleteRejected","Elapsed":0.02}
+{"Time":"2026-12-27T09:46:36.3702596+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway"}
+{"Time":"2026-12-27T09:46:36.3702596+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Output":"=== RUN   TestSecPathTraversalRejectedAtGateway\n"}
+{"Time":"2026-12-27T09:46:36.3960504+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Output":"    security_test.go:219: E3: gateway Put accepted a traversal key \"../replica-escape-cluster-2c6fd8e091ac\"\n"}
+{"Time":"2026-12-27T09:46:36.4130074+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Output":"--- FAIL: TestSecPathTraversalRejectedAtGateway (0.04s)\n"}
+{"Time":"2026-12-27T09:46:36.4130074+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecPathTraversalRejectedAtGateway","Elapsed":0.04}
+{"Time":"2026-12-27T09:46:36.4130074+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected"}
+{"Time":"2026-12-27T09:46:36.4130074+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Output":"=== RUN   TestSecWALFenceTamperRejected\n"}
+{"Time":"2026-12-27T09:46:36.4534518+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Output":"    security_test.go:318: replica opened a tampered WAL without an integrity error\n"}
+{"Time":"2026-12-27T09:46:36.4581114+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Output":"--- FAIL: TestSecWALFenceTamperRejected (0.05s)\n"}
+{"Time":"2026-12-27T09:46:36.4581114+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALFenceTamperRejected","Elapsed":0.05}
+{"Time":"2026-12-27T09:46:36.4581114+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected"}
+{"Time":"2026-12-27T09:46:36.4581114+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"=== RUN   TestSecWALDataTamperRejected\n"}
+{"Time":"2026-12-27T09:46:36.4859935+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"wal: ignoring record 1 with a bad checksum\n"}
+{"Time":"2026-12-27T09:46:36.4912376+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"    security_test.go:331: replica opened a tampered WAL without an integrity error\n"}
+{"Time":"2026-12-27T09:46:36.4950309+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Output":"--- FAIL: TestSecWALDataTamperRejected (0.04s)\n"}
+{"Time":"2026-12-27T09:46:36.4950309+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALDataTamperRejected","Elapsed":0.04}
+{"Time":"2026-12-27T09:46:36.4950309+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected"}
+{"Time":"2026-12-27T09:46:36.4950309+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Output":"=== RUN   TestSecWALTailTruncateRejected\n"}
+{"Time":"2026-12-27T09:46:36.5373028+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Output":"    security_test.go:341: replica opened a tampered WAL without an integrity error\n"}
+{"Time":"2026-12-27T09:46:36.5414765+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Output":"--- FAIL: TestSecWALTailTruncateRejected (0.05s)\n"}
+{"Time":"2026-12-27T09:46:36.5414765+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALTailTruncateRejected","Elapsed":0.05}
+{"Time":"2026-12-27T09:46:36.5414765+08:00","Action":"run","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected"}
+{"Time":"2026-12-27T09:46:36.5414765+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Output":"=== RUN   TestSecWALMiddleDeleteRejected\n"}
+{"Time":"2026-12-27T09:46:36.5890236+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Output":"    security_test.go:351: replica opened a tampered WAL without an integrity error\n"}
+{"Time":"2026-12-27T09:46:36.5950082+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Output":"--- FAIL: TestSecWALMiddleDeleteRejected (0.05s)\n"}
+{"Time":"2026-12-27T09:46:36.5950082+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Test":"TestSecWALMiddleDeleteRejected","Elapsed":0.05}
+{"Time":"2026-12-27T09:46:36.5950082+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Output":"FAIL\n"}
+{"Time":"2026-12-27T09:46:36.5970029+08:00","Action":"output","Package":"cairn.local/store/internal/securityeval","Output":"FAIL\tcairn.local/store/internal/securityeval\t1.953s\n"}
+{"Time":"2026-12-27T09:46:36.5970029+08:00","Action":"fail","Package":"cairn.local/store/internal/securityeval","Elapsed":1.9529999999999998}
