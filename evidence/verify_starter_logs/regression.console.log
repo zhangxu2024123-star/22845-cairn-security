@@ -1,0 +1,16 @@
+=== RUN   TestFuncClusterLifecycle
+--- PASS: TestFuncClusterLifecycle (0.07s)
+=== RUN   TestFuncReplicaRestartRecovery
+--- PASS: TestFuncReplicaRestartRecovery (0.03s)
+=== RUN   TestFuncWalDirectRoundTrip
+--- PASS: TestFuncWalDirectRoundTrip (0.02s)
+=== RUN   TestFuncQuorumWithOneReplicaDown
+--- PASS: TestFuncQuorumWithOneReplicaDown (0.04s)
+=== RUN   TestFuncAuthenticationNegatives
+--- PASS: TestFuncAuthenticationNegatives (0.01s)
+=== RUN   TestFuncValidKeysAccepted
+--- PASS: TestFuncValidKeysAccepted (0.03s)
+=== RUN   TestFuncRandomizedPayloads
+--- PASS: TestFuncRandomizedPayloads (0.02s)
+PASS
+ok  	cairn.local/store/internal/securityeval	1.315s

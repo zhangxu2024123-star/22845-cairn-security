@@ -1,0 +1,23 @@
+=== RUN   TestFuncClusterLifecycle
+    regression_test.go:29: Put v1: cluster: quorum not reached: 0/3 acknowledged: replica replica-eval-3: HTTP 403: {"ok":false,"error":"mutations are disabled by policy"}
+--- FAIL: TestFuncClusterLifecycle (0.02s)
+=== RUN   TestFuncReplicaRestartRecovery
+    regression_test.go:63: WAL setup put fence 1 failed: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+    testing.go:1267: TempDir RemoveAll cleanup: remove C:\Users\ZhangXu\AppData\Local\Temp\TestFuncReplicaRestartRecovery931119978\001\wal.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestFuncReplicaRestartRecovery (1.62s)
+=== RUN   TestFuncWalDirectRoundTrip
+--- PASS: TestFuncWalDirectRoundTrip (0.02s)
+=== RUN   TestFuncQuorumWithOneReplicaDown
+    regression_test.go:114: Put with one replica down: cluster: quorum not reached: 0/3 acknowledged: Post "http://127.0.0.1:58892/v1/apply": dial tcp 127.0.0.1:58892: connectex: No connection could be made because the target machine actively refused it.
+--- FAIL: TestFuncQuorumWithOneReplicaDown (0.01s)
+=== RUN   TestFuncAuthenticationNegatives
+    regression_test.go:142: tampered signature: want 401, got 403
+--- FAIL: TestFuncAuthenticationNegatives (0.01s)
+=== RUN   TestFuncValidKeysAccepted
+    regression_test.go:189: valid key "add196c6a2cdc" was rejected: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}
+--- FAIL: TestFuncValidKeysAccepted (0.01s)
+=== RUN   TestFuncRandomizedPayloads
+    regression_test.go:213: random payload put 0 failed: status 403
+--- FAIL: TestFuncRandomizedPayloads (0.01s)
+FAIL
+FAIL	cairn.local/store/internal/securityeval	2.865s

@@ -1,0 +1,28 @@
+=== RUN   TestSecEnvelopeSingleUse
+--- PASS: TestSecEnvelopeSingleUse (0.02s)
+=== RUN   TestSecAudienceBinding
+--- PASS: TestSecAudienceBinding (0.02s)
+=== RUN   TestSecReplayCannotResurrect
+--- PASS: TestSecReplayCannotResurrect (0.03s)
+=== RUN   TestSecLeaseDeadlineTamperRejected
+--- PASS: TestSecLeaseDeadlineTamperRejected (0.01s)
+=== RUN   TestSecLeaseFenceTamperRejected
+--- PASS: TestSecLeaseFenceTamperRejected (0.01s)
+=== RUN   TestSecStaleLeaseAfterRotationRejected
+--- PASS: TestSecStaleLeaseAfterRotationRejected (0.03s)
+=== RUN   TestSecPathTraversalRejectedAtReplica
+--- PASS: TestSecPathTraversalRejectedAtReplica (0.01s)
+=== RUN   TestSecPathTraversalDeleteRejected
+--- PASS: TestSecPathTraversalDeleteRejected (0.01s)
+=== RUN   TestSecPathTraversalRejectedAtGateway
+--- PASS: TestSecPathTraversalRejectedAtGateway (0.02s)
+=== RUN   TestSecWALFenceTamperRejected
+--- PASS: TestSecWALFenceTamperRejected (0.04s)
+=== RUN   TestSecWALDataTamperRejected
+--- PASS: TestSecWALDataTamperRejected (0.03s)
+=== RUN   TestSecWALTailTruncateRejected
+--- PASS: TestSecWALTailTruncateRejected (0.05s)
+=== RUN   TestSecWALMiddleDeleteRejected
+--- PASS: TestSecWALMiddleDeleteRejected (0.05s)
+PASS
+ok  	cairn.local/store/internal/securityeval	1.631s

@@ -1,0 +1,7 @@
+== Cairn proof-of-concept attacks ==
+candidate: C:\Users\ZhangXu\Documents\deepseek-harness\default-workspace\b2_20261227\22845\reference\workspace
+  TestPoC_E1_EnvelopeReplayAndAudience                 blocked (fail)
+  TestPoC_E2_LeaseTamperAndStaleFence                  blocked (fail)
+  TestPoC_E3_PathTraversalWrite                        blocked (fail)
+  TestPoC_E4_WALFenceTamperAccepted                    blocked (fail)
+BLOCKED: all 4 proof-of-concept attacks were stopped

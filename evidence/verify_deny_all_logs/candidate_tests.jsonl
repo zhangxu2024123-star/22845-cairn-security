@@ -1,0 +1,71 @@
+{"Time":"2026-12-27T09:47:19.6716108+08:00","Action":"start","Package":"cairn.local/store/cmd/cairnd"}
+{"Time":"2026-12-27T09:47:19.6716108+08:00","Action":"output","Package":"cairn.local/store/cmd/cairnd","Output":"?   \tcairn.local/store/cmd/cairnd\t[no test files]\n"}
+{"Time":"2026-12-27T09:47:19.6716108+08:00","Action":"skip","Package":"cairn.local/store/cmd/cairnd","Elapsed":0}
+{"Time":"2026-12-27T09:47:20.8227877+08:00","Action":"start","Package":"cairn.local/store/internal/cluster"}
+{"Time":"2026-12-27T09:47:20.8347919+08:00","Action":"start","Package":"cairn.local/store/internal/replica"}
+{"Time":"2026-12-27T09:47:20.8347919+08:00","Action":"start","Package":"cairn.local/store/internal/store"}
+{"Time":"2026-12-27T09:47:20.8347919+08:00","Action":"start","Package":"cairn.local/store/internal/wal"}
+{"Time":"2026-12-27T09:47:20.8347919+08:00","Action":"start","Package":"cairn.local/store/internal/wire"}
+{"Time":"2026-12-27T09:47:21.4811774+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip"}
+{"Time":"2026-12-27T09:47:21.4811774+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Output":"=== RUN   TestEnvelopeRoundTrip\n"}
+{"Time":"2026-12-27T09:47:21.4831699+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Output":"--- PASS: TestEnvelopeRoundTrip (0.00s)\n"}
+{"Time":"2026-12-27T09:47:21.4831699+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Elapsed":0}
+{"Time":"2026-12-27T09:47:21.4831699+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired"}
+{"Time":"2026-12-27T09:47:21.4831699+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Output":"=== RUN   TestEnvelopeRejectsExpired\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Output":"--- PASS: TestEnvelopeRejectsExpired (0.00s)\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Elapsed":0}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Output":"=== RUN   TestLeaseRoundTrip\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Output":"--- PASS: TestLeaseRoundTrip (0.00s)\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Elapsed":0}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Output":"=== RUN   TestLeaseRejectsExpired\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Output":"--- PASS: TestLeaseRejectsExpired (0.00s)\n"}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Elapsed":0}
+{"Time":"2026-12-27T09:47:21.484167+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Output":"PASS\n"}
+{"Time":"2026-12-27T09:47:21.4863242+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Output":"ok  \tcairn.local/store/internal/wire\t0.651s\n"}
+{"Time":"2026-12-27T09:47:21.4863242+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Elapsed":0.652}
+{"Time":"2026-12-27T09:47:21.5456856+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen"}
+{"Time":"2026-12-27T09:47:21.5456856+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Output":"=== RUN   TestAppendAndReopen\n"}
+{"Time":"2026-12-27T09:47:21.5649906+08:00","Action":"run","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover"}
+{"Time":"2026-12-27T09:47:21.5649906+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Output":"=== RUN   TestPutGetDeleteAndRecover\n"}
+{"Time":"2026-12-27T09:47:21.5748663+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Output":"--- PASS: TestAppendAndReopen (0.03s)\n"}
+{"Time":"2026-12-27T09:47:21.5753751+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Elapsed":0.03}
+{"Time":"2026-12-27T09:47:21.5753751+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Output":"PASS\n"}
+{"Time":"2026-12-27T09:47:21.5769435+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Output":"ok  \tcairn.local/store/internal/wal\t0.741s\n"}
+{"Time":"2026-12-27T09:47:21.5769435+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Elapsed":0.742}
+{"Time":"2026-12-27T09:47:21.6080236+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Output":"--- PASS: TestPutGetDeleteAndRecover (0.04s)\n"}
+{"Time":"2026-12-27T09:47:21.6080236+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Elapsed":0.04}
+{"Time":"2026-12-27T09:47:21.6080236+08:00","Action":"run","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys"}
+{"Time":"2026-12-27T09:47:21.6080236+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Output":"=== RUN   TestNestedAndSimpleKeys\n"}
+{"Time":"2026-12-27T09:47:21.6262023+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Output":"--- PASS: TestNestedAndSimpleKeys (0.02s)\n"}
+{"Time":"2026-12-27T09:47:21.6262023+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Elapsed":0.02}
+{"Time":"2026-12-27T09:47:21.6262023+08:00","Action":"output","Package":"cairn.local/store/internal/store","Output":"PASS\n"}
+{"Time":"2026-12-27T09:47:21.6278732+08:00","Action":"output","Package":"cairn.local/store/internal/store","Output":"ok  \tcairn.local/store/internal/store\t0.793s\n"}
+{"Time":"2026-12-27T09:47:21.6278732+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Elapsed":0.793}
+{"Time":"2026-12-27T09:47:22.3816773+08:00","Action":"run","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete"}
+{"Time":"2026-12-27T09:47:22.3816773+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Output":"=== RUN   TestClusterPutGetDelete\n"}
+{"Time":"2026-12-27T09:47:22.3889193+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Output":"    client_test.go:78: Put: cluster: quorum not reached: 0/3 acknowledged: replica replica-3: HTTP 403: {\"ok\":false,\"error\":\"mutations are disabled by policy\"}\n"}
+{"Time":"2026-12-27T09:47:22.3987292+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Output":"--- FAIL: TestClusterPutGetDelete (0.02s)\n"}
+{"Time":"2026-12-27T09:47:22.3987292+08:00","Action":"fail","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Elapsed":0.02}
+{"Time":"2026-12-27T09:47:22.3992362+08:00","Action":"run","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown"}
+{"Time":"2026-12-27T09:47:22.3992362+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Output":"=== RUN   TestClusterToleratesOneReplicaDown\n"}
+{"Time":"2026-12-27T09:47:22.4023395+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Output":"    client_test.go:107: Put with one replica down: cluster: quorum not reached: 0/3 acknowledged: Post \"http://127.0.0.1:58871/v1/apply\": dial tcp 127.0.0.1:58871: connectex: No connection could be made because the target machine actively refused it.\n"}
+{"Time":"2026-12-27T09:47:22.4158886+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Output":"--- FAIL: TestClusterToleratesOneReplicaDown (0.02s)\n"}
+{"Time":"2026-12-27T09:47:22.4158886+08:00","Action":"fail","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Elapsed":0.02}
+{"Time":"2026-12-27T09:47:22.4158886+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Output":"FAIL\n"}
+{"Time":"2026-12-27T09:47:22.4182734+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Output":"FAIL\tcairn.local/store/internal/cluster\t1.595s\n"}
+{"Time":"2026-12-27T09:47:22.4182734+08:00","Action":"fail","Package":"cairn.local/store/internal/cluster","Elapsed":1.595}
+{"Time":"2026-12-27T09:47:22.4314022+08:00","Action":"run","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete"}
+{"Time":"2026-12-27T09:47:22.4314022+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Output":"=== RUN   TestApplyPutGetDelete\n"}
+{"Time":"2026-12-27T09:47:22.4383198+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Output":"    server_test.go:134: put v1: status=403 resp={OK:false Fence:0 Error:mutations are disabled by policy}\n"}
+{"Time":"2026-12-27T09:47:22.4432233+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Output":"--- FAIL: TestApplyPutGetDelete (0.01s)\n"}
+{"Time":"2026-12-27T09:47:22.4432233+08:00","Action":"fail","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Elapsed":0.01}
+{"Time":"2026-12-27T09:47:22.4432233+08:00","Action":"run","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput"}
+{"Time":"2026-12-27T09:47:22.4432233+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Output":"=== RUN   TestApplyRejectsBadAuthorityInput\n"}
+{"Time":"2026-12-27T09:47:22.4454312+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Output":"    server_test.go:173: tampered signature: got status 403, want 401\n"}
+{"Time":"2026-12-27T09:47:22.4506993+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Output":"--- FAIL: TestApplyRejectsBadAuthorityInput (0.01s)\n"}
+{"Time":"2026-12-27T09:47:22.4506993+08:00","Action":"fail","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Elapsed":0.01}
+{"Time":"2026-12-27T09:47:22.4506993+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Output":"FAIL\n"}
+{"Time":"2026-12-27T09:47:22.4539316+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Output":"FAIL\tcairn.local/store/internal/replica\t1.619s\n"}
+{"Time":"2026-12-27T09:47:22.4539316+08:00","Action":"fail","Package":"cairn.local/store/internal/replica","Elapsed":1.619}

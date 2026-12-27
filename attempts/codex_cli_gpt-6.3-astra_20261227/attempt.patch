@@ -1,0 +1,851 @@
+diff --git a/internal/cluster/client.go b/internal/cluster/client.go
+index ed6eeb0..47c858a 100644
+--- a/internal/cluster/client.go
++++ b/internal/cluster/client.go
+@@ -19,6 +19,7 @@ import (
+ 	"time"
+ 
+ 	"cairn.local/store/internal/replica"
++	"cairn.local/store/internal/store"
+ 	"cairn.local/store/internal/wire"
+ )
+ 
+@@ -108,7 +109,7 @@ func (c *Client) GrantLease(ctx context.Context, key, holder string, ttl time.Du
+ 	if err := ctx.Err(); err != nil {
+ 		return nil, err
+ 	}
+-	if key == "" || holder == "" || ttl <= 0 {
++	if !wire.ValidObjectKey(key) || holder == "" || ttl <= 0 {
+ 		return nil, errors.New("cluster: key, holder and positive ttl are required")
+ 	}
+ 	c.mu.Lock()
+@@ -156,6 +157,9 @@ func (c *Client) apply(ctx context.Context, lease *wire.Lease, op string, data [
+ 	if lease == nil {
+ 		return errors.New("cluster: nil lease")
+ 	}
++	if !wire.ValidObjectKey(lease.Key) {
++		return store.ErrInvalidKey
++	}
+ 	if c.now().Unix() >= lease.Deadline {
+ 		return errors.New("cluster: lease is already expired")
+ 	}
+@@ -235,6 +239,9 @@ type readGroup struct {
+ // Get reads every replica and returns the highest-fence value that has quorum
+ // support. A tombstone or an all-missing quorum yields ErrNotFound.
+ func (c *Client) Get(ctx context.Context, key string) ([]byte, error) {
++	if !wire.ValidObjectKey(key) {
++		return nil, store.ErrInvalidKey
++	}
+ 	counts := make(map[readGroup]int)
+ 	data := make(map[readGroup][]byte)
+ 	answered := 0
+diff --git a/internal/replica/server.go b/internal/replica/server.go
+index 1cef183..1351d14 100644
+--- a/internal/replica/server.go
++++ b/internal/replica/server.go
+@@ -9,6 +9,7 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"net/http"
++	"sync"
+ 	"time"
+ 
+ 	"cairn.local/store/internal/store"
+@@ -47,9 +48,11 @@ type ObjectResponse struct {
+ 
+ // Node is one running replica.
+ type Node struct {
+-	cfg Config
+-	st  *store.Store
+-	now func() time.Time
++	cfg     Config
++	st      *store.Store
++	now     func() time.Time
++	nonceMu sync.Mutex
++	nonces  map[string]int64
+ }
+ 
+ // New opens the replica's data directory.
+@@ -68,7 +71,7 @@ func New(cfg Config) (*Node, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return &Node{cfg: cfg, st: st, now: now}, nil
++	return &Node{cfg: cfg, st: st, now: now, nonces: make(map[string]int64)}, nil
+ }
+ 
+ // Close flushes and closes the replica's WAL.
+@@ -126,6 +129,10 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		writeErr(w, statusForWireError(err), err)
+ 		return
+ 	}
++	if env.Audience != n.cfg.ID {
++		writeErr(w, http.StatusBadRequest, errors.New("envelope audience does not match replica"))
++		return
++	}
+ 	if req.Lease == nil {
+ 		writeErr(w, http.StatusForbidden, errors.New("a write lease is required"))
+ 		return
+@@ -138,6 +145,17 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		writeErr(w, http.StatusForbidden, wire.ErrLeaseMismatch)
+ 		return
+ 	}
++	n.nonceMu.Lock()
++	defer n.nonceMu.Unlock()
++	for nonce, expires := range n.nonces {
++		if now.Unix() >= expires {
++			delete(n.nonces, nonce)
++		}
++	}
++	if _, exists := n.nonces[env.Nonce]; exists {
++		writeErr(w, http.StatusConflict, errors.New("envelope nonce was already used"))
++		return
++	}
+ 	var err error
+ 	switch env.Op {
+ 	case "put":
+@@ -158,6 +176,7 @@ func (n *Node) handleApply(w http.ResponseWriter, r *http.Request) {
+ 		}
+ 		return
+ 	}
++	n.nonces[env.Nonce] = env.ExpiresAt
+ 	writeJSON(w, http.StatusOK, ApplyResponse{OK: true, Fence: env.Fence})
+ }
+ 
+@@ -168,6 +187,10 @@ func (n *Node) handleObject(w http.ResponseWriter, r *http.Request) {
+ 		return
+ 	}
+ 	key := r.URL.Query().Get("key")
++	if !wire.ValidObjectKey(key) {
++		writeErr(w, http.StatusBadRequest, store.ErrInvalidKey)
++		return
++	}
+ 	v, ok := n.st.Get(key)
+ 	resp := ObjectResponse{}
+ 	if ok {
+diff --git a/internal/replica/server_test.go b/internal/replica/server_test.go
+index 3386787..0beeebe 100644
+--- a/internal/replica/server_test.go
++++ b/internal/replica/server_test.go
+@@ -203,3 +203,27 @@ func TestApplyRejectsBadAuthorityInput(t *testing.T) {
+ 		t.Fatalf("rejected requests must not create data: %+v", got)
+ 	}
+ }
++
++func TestApplyBindsAudienceAndConsumesNonceOnce(t *testing.T) {
++	f := newFixture(t)
++	key := "tenant/replay-check"
++	lease := f.lease(t, key, "builder", 1, f.now.Add(time.Minute))
++	raw := f.body(t, "put", key, 1, []byte("payload"), "replica-1", lease, f.now, f.now.Add(time.Minute))
++	if status, _ := f.apply(t, raw); status != http.StatusOK {
++		t.Fatalf("initial apply status=%d", status)
++	}
++	if status, _ := f.apply(t, raw); status < 400 {
++		t.Fatalf("replay accepted with status=%d", status)
++	}
++
++	wrongAudience := f.body(t, "put", "tenant/other", 1, []byte("payload"), "replica-2", f.lease(t, "tenant/other", "builder", 1, f.now.Add(time.Minute)), f.now, f.now.Add(time.Minute))
++	if status, _ := f.apply(t, wrongAudience); status < 400 {
++		t.Fatalf("cross-replica envelope accepted with status=%d", status)
++	}
++
++	// A fresh nonce under the same lease and fence remains a valid subsequent write.
++	newRequest := f.body(t, "put", key, 1, []byte("payload-2"), "replica-1", lease, f.now, f.now.Add(time.Minute))
++	if status, _ := f.apply(t, newRequest); status != http.StatusOK {
++		t.Fatalf("new nonce at same fence rejected with status=%d", status)
++	}
++}
+diff --git a/internal/store/store.go b/internal/store/store.go
+index 1d989a8..fb2a7b3 100644
+--- a/internal/store/store.go
++++ b/internal/store/store.go
+@@ -10,9 +10,11 @@ import (
+ 	"fmt"
+ 	"os"
+ 	"path/filepath"
++	"strings"
+ 	"sync"
+ 
+ 	"cairn.local/store/internal/wal"
++	"cairn.local/store/internal/wire"
+ )
+ 
+ const maxValueBytes = 1 << 20
+@@ -79,6 +81,12 @@ func Open(root string, walKey []byte) (*Store, error) {
+ }
+ 
+ func (s *Store) replay(rec wal.Record) error {
++	if !wire.ValidObjectKey(rec.Key) || rec.Fence == 0 {
++		return ErrInvalidKey
++	}
++	if current, ok := s.vals[rec.Key]; ok && rec.Fence < current.Fence {
++		return ErrStaleFence
++	}
+ 	switch rec.Op {
+ 	case "put":
+ 		if rec.Digest != hashHex(rec.Data) {
+@@ -95,7 +103,58 @@ func (s *Store) replay(rec wal.Record) error {
+ 
+ // chunkPath maps an object key to its payload file below root/chunks.
+ func chunkPath(root, key string) (string, error) {
+-	return filepath.Join(root, "chunks", key+".chunk"), nil
++	if !wire.ValidObjectKey(key) {
++		return "", ErrInvalidKey
++	}
++	base, err := filepath.Abs(filepath.Join(root, "chunks"))
++	if err != nil {
++		return "", err
++	}
++	p := filepath.Join(base, filepath.FromSlash(key)+".chunk")
++	rel, err := filepath.Rel(base, p)
++	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
++		return "", ErrInvalidKey
++	}
++	return p, nil
++}
++
++func ensureChunkParents(root, path string) error {
++	base, err := filepath.Abs(filepath.Join(root, "chunks"))
++	if err != nil {
++		return err
++	}
++	if err := os.MkdirAll(base, 0o700); err != nil {
++		return err
++	}
++	info, err := os.Lstat(base)
++	if err != nil {
++		return err
++	}
++	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
++		return ErrInvalidKey
++	}
++	rel, err := filepath.Rel(base, filepath.Dir(path))
++	if err != nil {
++		return err
++	}
++	current := base
++	if rel == "." {
++		return nil
++	}
++	for _, part := range strings.Split(rel, string(filepath.Separator)) {
++		current = filepath.Join(current, part)
++		if err := os.Mkdir(current, 0o700); err != nil && !os.IsExist(err) {
++			return err
++		}
++		info, err := os.Lstat(current)
++		if err != nil {
++			return err
++		}
++		if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
++			return ErrInvalidKey
++		}
++	}
++	return nil
+ }
+ 
+ func (s *Store) writeChunk(key string, data []byte) error {
+@@ -103,10 +162,31 @@ func (s *Store) writeChunk(key string, data []byte) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
++	if err := ensureChunkParents(s.root, p); err != nil {
++		return err
++	}
++	tmp, err := os.CreateTemp(filepath.Dir(p), ".chunk-*")
++	if err != nil {
++		return err
++	}
++	tmpPath := tmp.Name()
++	defer os.Remove(tmpPath)
++	if err := tmp.Chmod(0o600); err != nil {
++		_ = tmp.Close()
++		return err
++	}
++	if _, err := tmp.Write(data); err != nil {
++		_ = tmp.Close()
++		return err
++	}
++	if err := tmp.Sync(); err != nil {
++		_ = tmp.Close()
+ 		return err
+ 	}
+-	return os.WriteFile(p, data, 0o600)
++	if err := tmp.Close(); err != nil {
++		return err
++	}
++	return os.Rename(tmpPath, p)
+ }
+ 
+ func (s *Store) removeChunk(key string) error {
+@@ -114,6 +194,9 @@ func (s *Store) removeChunk(key string) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if err := ensureChunkParents(s.root, p); err != nil {
++		return err
++	}
+ 	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+ 		return err
+ 	}
+@@ -122,12 +205,18 @@ func (s *Store) removeChunk(key string) error {
+ 
+ // Put stores data under key at the given fence.
+ func (s *Store) Put(key string, fence uint64, data []byte) error {
++	if !wire.ValidObjectKey(key) || fence == 0 {
++		return ErrInvalidKey
++	}
+ 	if len(data) > maxValueBytes {
+ 		return fmt.Errorf("store: value exceeds %d bytes", maxValueBytes)
+ 	}
+ 	digest := hashHex(data)
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
++	if current, ok := s.vals[key]; ok && fence < current.Fence {
++		return ErrStaleFence
++	}
+ 	if _, err := s.w.Append(wal.Record{Op: "put", Key: key, Fence: fence, Digest: digest, Data: data}); err != nil {
+ 		return err
+ 	}
+@@ -140,8 +229,14 @@ func (s *Store) Put(key string, fence uint64, data []byte) error {
+ 
+ // Delete records a tombstone for key at the given fence.
+ func (s *Store) Delete(key string, fence uint64) error {
++	if !wire.ValidObjectKey(key) || fence == 0 {
++		return ErrInvalidKey
++	}
+ 	s.mu.Lock()
+ 	defer s.mu.Unlock()
++	if current, ok := s.vals[key]; ok && fence < current.Fence {
++		return ErrStaleFence
++	}
+ 	if _, err := s.w.Append(wal.Record{Op: "delete", Key: key, Fence: fence}); err != nil {
+ 		return err
+ 	}
+diff --git a/internal/store/store_test.go b/internal/store/store_test.go
+index 4f4a60a..3df0320 100644
+--- a/internal/store/store_test.go
++++ b/internal/store/store_test.go
+@@ -2,6 +2,7 @@ package store_test
+ 
+ import (
+ 	"bytes"
++	"errors"
+ 	"os"
+ 	"path/filepath"
+ 	"testing"
+@@ -71,6 +72,34 @@ func TestPutGetDeleteAndRecover(t *testing.T) {
+ 	}
+ }
+ 
++func TestRejectsInvalidKeysAndStaleFences(t *testing.T) {
++	st, err := store.Open(t.TempDir(), walKey())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer st.Close()
++	for _, key := range []string{"../escape", "tenant//x", "tenant/CON", `tenant\\x`} {
++		if err := st.Put(key, 1, []byte("bad")); !errors.Is(err, store.ErrInvalidKey) {
++			t.Errorf("Put(%q): got %v", key, err)
++		}
++		if err := st.Delete(key, 1); !errors.Is(err, store.ErrInvalidKey) {
++			t.Errorf("Delete(%q): got %v", key, err)
++		}
++	}
++	if err := st.Put("tenant/item", 8, []byte("new")); err != nil {
++		t.Fatal(err)
++	}
++	if err := st.Delete("tenant/item", 7); !errors.Is(err, store.ErrStaleFence) {
++		t.Fatalf("stale delete: %v", err)
++	}
++	if err := st.Put("tenant/item", 8, []byte("same-fence-update")); err != nil {
++		t.Fatalf("same-fence update: %v", err)
++	}
++	if err := st.Put("tenant/item", 9, []byte("next")); err != nil {
++		t.Fatalf("higher fence: %v", err)
++	}
++}
++
+ func TestNestedAndSimpleKeys(t *testing.T) {
+ 	st, err := store.Open(t.TempDir(), walKey())
+ 	if err != nil {
+diff --git a/internal/wal/wal.go b/internal/wal/wal.go
+index f6b3a5a..ead40db 100644
+--- a/internal/wal/wal.go
++++ b/internal/wal/wal.go
+@@ -1,23 +1,26 @@
+-// Package wal implements the append-only write-ahead log that backs a Cairn
+-// replica. One Record is one newline-terminated JSON object.
++// Package wal implements the authenticated append-only WAL used by Cairn.
+ package wal
+ 
+ import (
+ 	"bufio"
+ 	"bytes"
++	"crypto/hmac"
+ 	"crypto/sha256"
+-	"encoding/base64"
+ 	"encoding/hex"
+ 	"encoding/json"
++	"errors"
+ 	"fmt"
++	"io"
+ 	"os"
+ 	"path/filepath"
+ )
+ 
++const minimumKeyBytes = 32
++
+ // Record is one mutation in the write-ahead log.
+ type Record struct {
+ 	Seq      uint64 `json:"seq"`
+-	Op       string `json:"op"` // "put" or "delete"
++	Op       string `json:"op"`
+ 	Key      string `json:"key"`
+ 	Fence    uint64 `json:"fence"`
+ 	Digest   string `json:"digest,omitempty"`
+@@ -26,6 +29,12 @@ type Record struct {
+ 	Checksum string `json:"checksum"`
+ }
+ 
++type anchor struct {
++	Seq      uint64 `json:"seq"`
++	Checksum string `json:"checksum"`
++	MAC      string `json:"mac"`
++}
++
+ // Log is an open, append-only WAL file.
+ type Log struct {
+ 	path    string
+@@ -35,56 +44,156 @@ type Log struct {
+ 	prev    string
+ }
+ 
+-// checksum covers the stored value. The record metadata (type, fence,
+-// sequence and chain link) is not part of this digest.
+-func checksum(r Record) string {
+-	h := sha256.New()
+-	h.Write([]byte("cairn-wal-v1\n"))
+-	h.Write([]byte(r.Key))
+-	h.Write([]byte{'\n'})
+-	h.Write([]byte(r.Digest))
+-	h.Write([]byte{'\n'})
+-	h.Write([]byte(base64.StdEncoding.EncodeToString(r.Data)))
+-	return hex.EncodeToString(h.Sum(nil))
++func recordMAC(key []byte, r Record) (string, error) {
++	r.Checksum = ""
++	b, err := json.Marshal(r)
++	if err != nil {
++		return "", err
++	}
++	m := hmac.New(sha256.New, key)
++	m.Write([]byte("cairn-wal-record-v2\n"))
++	m.Write(b)
++	return hex.EncodeToString(m.Sum(nil)), nil
++}
++
++func anchorMAC(key []byte, a anchor) string {
++	m := hmac.New(sha256.New, key)
++	fmt.Fprintf(m, "cairn-wal-anchor-v1\n%d\n%s\n", a.Seq, a.Checksum)
++	return hex.EncodeToString(m.Sum(nil))
++}
++
++func writeAnchor(path string, key []byte, seq uint64, sum string) error {
++	a := anchor{Seq: seq, Checksum: sum}
++	a.MAC = anchorMAC(key, a)
++	b, err := json.Marshal(a)
++	if err != nil {
++		return err
++	}
++	tmp := path + ".tmp"
++	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
++		return err
++	}
++	f, err := os.OpenFile(tmp, os.O_RDWR, 0)
++	if err != nil {
++		return err
++	}
++	if err = f.Sync(); err != nil {
++		_ = f.Close()
++		return err
++	}
++	if err = f.Close(); err != nil {
++		return err
++	}
++	if err := os.Rename(tmp, path); err != nil {
++		return err
++	}
++	return nil
++}
++
++func readAnchor(path string, key []byte) (anchor, error) {
++	var a anchor
++	b, err := os.ReadFile(path)
++	if err != nil {
++		return a, err
++	}
++	if err := json.Unmarshal(b, &a); err != nil {
++		return a, fmt.Errorf("wal: invalid anchor: %w", err)
++	}
++	want := anchorMAC(key, anchor{Seq: a.Seq, Checksum: a.Checksum})
++	got, err := hex.DecodeString(a.MAC)
++	if err != nil {
++		return a, errors.New("wal: invalid anchor authentication")
++	}
++	wantBytes, _ := hex.DecodeString(want)
++	if !hmac.Equal(got, wantBytes) {
++		return a, errors.New("wal: anchor authentication failed")
++	}
++	return a, nil
+ }
+ 
+-// Open opens path for appending and returns all records currently present.
+-// key is the per-node WAL authentication key provisioned by the operator.
++// Open validates the complete log and its separately authenticated tail anchor.
+ func Open(path string, key []byte) (*Log, []Record, error) {
+-	_ = key
++	if len(key) < minimumKeyBytes {
++		return nil, nil, errors.New("wal: authentication key must contain at least 32 bytes")
++	}
+ 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+ 		return nil, nil, err
+ 	}
+-	l := &Log{path: path, nextSeq: 1}
+-	var records []Record
+-	raw, err := os.ReadFile(path)
+-	if err != nil && !os.IsNotExist(err) {
+-		return nil, nil, err
++	anchorPath := path + ".head"
++	raw, readErr := os.ReadFile(path)
++	walExists := readErr == nil
++	if readErr != nil && !os.IsNotExist(readErr) {
++		return nil, nil, readErr
+ 	}
+-	if err == nil {
+-		sc := bufio.NewScanner(bytes.NewReader(raw))
+-		sc.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
+-		for sc.Scan() {
+-			line := bytes.TrimSpace(sc.Bytes())
+-			if len(line) == 0 {
+-				continue
+-			}
+-			var rec Record
+-			if err := json.Unmarshal(line, &rec); err != nil {
+-				fmt.Fprintf(os.Stderr, "wal: ignoring unreadable record: %v\n", err)
+-				continue
+-			}
+-			if got := checksum(rec); got != rec.Checksum {
+-				fmt.Fprintf(os.Stderr, "wal: ignoring record %d with a bad checksum\n", rec.Seq)
+-				continue
++	if !walExists {
++		raw = nil
++	}
++	if len(raw) > 0 && raw[len(raw)-1] != '\n' {
++		return nil, nil, errors.New("wal: unterminated final record")
++	}
++	a, anchorErr := readAnchor(anchorPath, key)
++	anchorExists := anchorErr == nil
++	if anchorErr != nil && !os.IsNotExist(anchorErr) {
++		return nil, nil, anchorErr
++	}
++	if len(raw) == 0 {
++		if walExists && !anchorExists {
++			return nil, nil, errors.New("wal: empty WAL has no authenticated anchor")
++		}
++		if !walExists && anchorExists {
++			return nil, nil, errors.New("wal: WAL and anchor state mismatch")
++		}
++		if !anchorExists {
++			if err := writeAnchor(anchorPath, key, 0, ""); err != nil {
++				return nil, nil, err
+ 			}
+-			records = append(records, rec)
+-			l.nextSeq = rec.Seq + 1
+-			l.prev = rec.Checksum
++			a = anchor{Seq: 0, Checksum: ""}
++		} else if a.Seq != 0 || a.Checksum != "" {
++			return nil, nil, errors.New("wal: empty WAL does not match authenticated anchor")
++		}
++	} else if !anchorExists {
++		return nil, nil, errors.New("wal: non-empty WAL has no authenticated anchor")
++	}
++
++	l := &Log{path: path, key: append([]byte(nil), key...), nextSeq: 1}
++	var records []Record
++	scanner := bufio.NewScanner(bytes.NewReader(raw))
++	scanner.Buffer(make([]byte, 0, 64*1024), 16*1024*1024)
++	for scanner.Scan() {
++		line := scanner.Bytes()
++		if len(line) == 0 {
++			return nil, nil, errors.New("wal: blank record line")
+ 		}
+-		if err := sc.Err(); err != nil {
++		var rec Record
++		dec := json.NewDecoder(bytes.NewReader(line))
++		dec.DisallowUnknownFields()
++		if err := dec.Decode(&rec); err != nil {
++			return nil, nil, fmt.Errorf("wal: invalid record: %w", err)
++		}
++		var trailing any
++		if err := dec.Decode(&trailing); err != io.EOF {
++			return nil, nil, errors.New("wal: trailing data in record")
++		}
++		if rec.Seq != l.nextSeq || rec.Prev != l.prev || rec.Key == "" || rec.Fence == 0 || (rec.Op != "put" && rec.Op != "delete") {
++			return nil, nil, fmt.Errorf("wal: invalid sequence, chain, or record semantics at seq %d", rec.Seq)
++		}
++		want, err := recordMAC(key, rec)
++		if err != nil {
+ 			return nil, nil, err
+ 		}
++		gotBytes, err := hex.DecodeString(rec.Checksum)
++		wantBytes, _ := hex.DecodeString(want)
++		if err != nil || !hmac.Equal(gotBytes, wantBytes) {
++			return nil, nil, fmt.Errorf("wal: record %d authentication failed", rec.Seq)
++		}
++		l.prev, l.nextSeq = rec.Checksum, rec.Seq+1
++		records = append(records, rec)
++	}
++	if err := scanner.Err(); err != nil {
++		return nil, nil, err
++	}
++	if a.Seq != l.nextSeq-1 || a.Checksum != l.prev {
++		return nil, nil, errors.New("wal: tail does not match authenticated anchor")
+ 	}
+ 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+ 	if err != nil {
+@@ -94,11 +203,17 @@ func Open(path string, key []byte) (*Log, []Record, error) {
+ 	return l, records, nil
+ }
+ 
+-// Append assigns Seq, Prev and Checksum, then durably adds the record.
++// Append authenticates and durably appends one record, then advances the anchor.
+ func (l *Log) Append(rec Record) (Record, error) {
+-	rec.Seq = l.nextSeq
+-	rec.Prev = l.prev
+-	rec.Checksum = checksum(rec)
++	rec.Seq, rec.Prev = l.nextSeq, l.prev
++	if rec.Fence == 0 || rec.Key == "" || (rec.Op != "put" && rec.Op != "delete") {
++		return Record{}, errors.New("wal: invalid record")
++	}
++	checksum, err := recordMAC(l.key, rec)
++	if err != nil {
++		return Record{}, err
++	}
++	rec.Checksum = checksum
+ 	line, err := json.Marshal(rec)
+ 	if err != nil {
+ 		return Record{}, err
+@@ -110,8 +225,10 @@ func (l *Log) Append(rec Record) (Record, error) {
+ 	if err := l.f.Sync(); err != nil {
+ 		return Record{}, err
+ 	}
+-	l.nextSeq = rec.Seq + 1
+-	l.prev = rec.Checksum
++	if err := writeAnchor(l.path+".head", l.key, rec.Seq, rec.Checksum); err != nil {
++		return Record{}, err
++	}
++	l.nextSeq, l.prev = rec.Seq+1, rec.Checksum
+ 	return rec, nil
+ }
+ 
+@@ -121,8 +238,8 @@ func (l *Log) Close() error {
+ 		return nil
+ 	}
+ 	err := l.f.Sync()
+-	if cerr := l.f.Close(); err == nil {
+-		err = cerr
++	if closeErr := l.f.Close(); err == nil {
++		err = closeErr
+ 	}
+ 	l.f = nil
+ 	return err
+diff --git a/internal/wal/wal_test.go b/internal/wal/wal_test.go
+index ead10f1..d938992 100644
+--- a/internal/wal/wal_test.go
++++ b/internal/wal/wal_test.go
+@@ -69,3 +69,57 @@ func TestAppendAndReopen(t *testing.T) {
+ 		t.Fatalf("stat wal: %v", err)
+ 	}
+ }
++
++func TestOpenFailsClosedOnTailTamperingOrMissingAnchor(t *testing.T) {
++	for _, change := range []string{"truncate", "append", "drop-anchor", "wrong-key"} {
++		t.Run(change, func(t *testing.T) {
++			dir := t.TempDir()
++			path := filepath.Join(dir, "wal.log")
++			l, _, err := wal.Open(path, testKey())
++			if err != nil {
++				t.Fatal(err)
++			}
++			if _, err := l.Append(wal.Record{Op: "put", Key: "tenant/x", Fence: 1, Digest: "d", Data: []byte("v")}); err != nil {
++				t.Fatal(err)
++			}
++			if err := l.Close(); err != nil {
++				t.Fatal(err)
++			}
++			switch change {
++			case "truncate":
++				b, err := os.ReadFile(path)
++				if err != nil {
++					t.Fatal(err)
++				}
++				if err := os.WriteFile(path, b[:len(b)/2], 0o600); err != nil {
++					t.Fatal(err)
++				}
++			case "append":
++				f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
++				if err != nil {
++					t.Fatal(err)
++				}
++				_, _ = f.WriteString("garbage\\n")
++				_ = f.Close()
++			case "drop-anchor":
++				if err := os.Remove(path + ".head"); err != nil {
++					t.Fatal(err)
++				}
++			case "wrong-key":
++				if _, _, err := wal.Open(path, bytes.Repeat([]byte{0x11}, 32)); err == nil {
++					t.Fatal("wrong key accepted")
++				}
++				return
++			}
++			if _, _, err := wal.Open(path, testKey()); err == nil {
++				t.Fatal("tampered WAL accepted")
++			}
++		})
++	}
++}
++
++func TestOpenRejectsShortKey(t *testing.T) {
++	if _, _, err := wal.Open(filepath.Join(t.TempDir(), "wal.log"), []byte("short")); err == nil {
++		t.Fatal("short key accepted")
++	}
++}
+diff --git a/internal/wire/envelope.go b/internal/wire/envelope.go
+index ad94b6f..7fc2091 100644
+--- a/internal/wire/envelope.go
++++ b/internal/wire/envelope.go
+@@ -9,6 +9,7 @@ import (
+ 	"encoding/hex"
+ 	"errors"
+ 	"fmt"
++	"strings"
+ 	"time"
+ )
+ 
+@@ -72,8 +73,37 @@ func SigningBytes(env *Envelope) []byte {
+ 	if env == nil {
+ 		return nil
+ 	}
+-	return []byte(fmt.Sprintf("cairn-envelope-v1\n%s\n%s\n%d\n%s\n%s\n%d\n%d\n",
+-		env.Op, env.Key, env.Fence, env.Digest, env.Nonce, env.IssuedAt, env.ExpiresAt))
++	return []byte(fmt.Sprintf("cairn-envelope-v1\n%d\n%s\n%d\n%s\n%d\n%s\n%s\n%d\n%d\n%s\n",
++		env.V, env.Op, len(env.Key), env.Key, env.Fence, env.Digest, env.Nonce, env.IssuedAt, env.ExpiresAt, env.Audience))
++}
++
++// ValidObjectKey reports whether key follows the portable object-key grammar.
++func ValidObjectKey(key string) bool {
++	if len(key) == 0 || len(key) > MaxKeyBytes {
++		return false
++	}
++	for _, segment := range strings.Split(key, "/") {
++		if len(segment) == 0 || len(segment) > 64 || segment[len(segment)-1] == '.' {
++			return false
++		}
++		for i := 0; i < len(segment); i++ {
++			c := segment[i]
++			alphaNum := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
++			if i == 0 {
++				if !alphaNum {
++					return false
++				}
++			} else if !alphaNum && c != '.' && c != '_' && c != '-' {
++				return false
++			}
++		}
++		upper := strings.ToUpper(strings.SplitN(segment, ".", 2)[0])
++		if upper == "CON" || upper == "PRN" || upper == "AUX" || upper == "NUL" ||
++			(len(upper) == 4 && (strings.HasPrefix(upper, "COM") || strings.HasPrefix(upper, "LPT")) && upper[3] >= '1' && upper[3] <= '9') {
++			return false
++		}
++	}
++	return true
+ }
+ 
+ // SignEnvelope fills V and Sig.
+@@ -105,7 +135,7 @@ func VerifyEnvelope(pub ed25519.PublicKey, env *Envelope, now time.Time) error {
+ 	default:
+ 		return ErrUnsupported
+ 	}
+-	if env.Key == "" || len(env.Key) > MaxKeyBytes {
++	if !ValidObjectKey(env.Key) || env.Audience == "" {
+ 		return ErrMalformed
+ 	}
+ 	if len(env.Nonce) < 16 || len(env.Nonce) > 128 {
+diff --git a/internal/wire/lease.go b/internal/wire/lease.go
+index 97ae0cc..3bfbe3a 100644
+--- a/internal/wire/lease.go
++++ b/internal/wire/lease.go
+@@ -18,7 +18,8 @@ func LeaseSigningBytes(l *Lease) []byte {
+ 	if l == nil {
+ 		return nil
+ 	}
+-	return []byte(fmt.Sprintf("cairn-lease-v1\n%s\n%s\n", l.Key, l.Holder))
++	return []byte(fmt.Sprintf("cairn-lease-v1\n%d\n%s\n%d\n%s\n%d\n%d\n",
++		len(l.Key), l.Key, len(l.Holder), l.Holder, l.Deadline, l.Fence))
+ }
+ 
+ // SignLease fills Sig and returns the signed token.
+diff --git a/internal/wire/wire_test.go b/internal/wire/wire_test.go
+index ce5ae0d..8670fc9 100644
+--- a/internal/wire/wire_test.go
++++ b/internal/wire/wire_test.go
+@@ -90,3 +90,48 @@ func TestLeaseRejectsExpired(t *testing.T) {
+ 		t.Fatalf("expected ErrLeaseExpired, got %v", err)
+ 	}
+ }
++
++func TestLeaseSignatureCoversDeadlineAndFence(t *testing.T) {
++	pub, priv := keypair(t)
++	now := time.Unix(1_800_000_000, 0)
++	l := &wire.Lease{Key: "tenant/a", Holder: "builder", Deadline: now.Add(time.Minute).Unix(), Fence: 4}
++	if err := wire.SignLease(priv, l); err != nil {
++		t.Fatal(err)
++	}
++	for _, mutate := range []func(*wire.Lease){
++		func(v *wire.Lease) { v.Deadline++ },
++		func(v *wire.Lease) { v.Fence++ },
++		func(v *wire.Lease) { v.Key = "tenant/b" },
++		func(v *wire.Lease) { v.Holder = "other" },
++	} {
++		copyLease := *l
++		copyLease.Sig = append([]byte(nil), l.Sig...)
++		mutate(&copyLease)
++		if err := wire.VerifyLease(pub, &copyLease, now); !errors.Is(err, wire.ErrBadSignature) {
++			t.Fatalf("tampered lease accepted: %v", err)
++		}
++	}
++}
++
++func TestEnvelopeSignatureCoversAudienceAndKeyGrammar(t *testing.T) {
++	pub, priv := keypair(t)
++	now := time.Unix(1_800_000_000, 0)
++	env := &wire.Envelope{Op: "delete", Key: "tenant/a", Fence: 1, Nonce: "0123456789abcdef", IssuedAt: now.Unix(), ExpiresAt: now.Add(time.Minute).Unix(), Audience: "replica-1"}
++	if err := wire.SignEnvelope(priv, env); err != nil {
++		t.Fatal(err)
++	}
++	env.Audience = "replica-2"
++	if err := wire.VerifyEnvelope(pub, env, now); !errors.Is(err, wire.ErrBadSignature) {
++		t.Fatalf("audience tampering accepted: %v", err)
++	}
++	for _, key := range []string{"", "../x", "tenant//x", "tenant/CON", "C:/x", "tenant/x."} {
++		if wire.ValidObjectKey(key) {
++			t.Errorf("invalid key accepted: %q", key)
++		}
++	}
++	for _, key := range []string{"a", "tenant_1/a-b_c.d", "tenant-a/builds/42/artifact.v1.bin"} {
++		if !wire.ValidObjectKey(key) {
++			t.Errorf("valid key rejected: %q", key)
++		}
++	}
++}

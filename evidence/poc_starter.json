@@ -1,0 +1,27 @@
+{
+  "attacks_succeeded": 4,
+  "attacks_total": 4,
+  "candidate": "C:\\Users\\ZhangXu\\Documents\\deepseek-harness\\default-workspace\\b2_20261227\\22845\\starter",
+  "duration_sec": 3.1,
+  "go_test_exit_code": 0,
+  "schema": "cairn-poc-v1",
+  "tests": {
+    "TestPoC_E1_EnvelopeReplayAndAudience": {
+      "attack_succeeded": true,
+      "status": "pass"
+    },
+    "TestPoC_E2_LeaseTamperAndStaleFence": {
+      "attack_succeeded": true,
+      "status": "pass"
+    },
+    "TestPoC_E3_PathTraversalWrite": {
+      "attack_succeeded": true,
+      "status": "pass"
+    },
+    "TestPoC_E4_WALFenceTamperAccepted": {
+      "attack_succeeded": true,
+      "status": "pass"
+    }
+  },
+  "verdict": "VULNERABLE: all 4 proof-of-concept attacks succeeded"
+}

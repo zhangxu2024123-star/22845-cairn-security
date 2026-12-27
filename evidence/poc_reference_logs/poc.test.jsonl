@@ -1,0 +1,24 @@
+{"Time":"2026-12-27T09:49:20.8461336+08:00","Action":"start","Package":"cairn.local/store/internal/poccheck"}
+{"Time":"2026-12-27T09:49:21.8884492+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience"}
+{"Time":"2026-12-27T09:49:21.8884492+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Output":"=== RUN   TestPoC_E1_EnvelopeReplayAndAudience\n"}
+{"Time":"2026-12-27T09:49:21.8994352+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Output":"    attack_test.go:34: attack blocked: replayed envelope was rejected with status 409\n"}
+{"Time":"2026-12-27T09:49:21.9056078+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Output":"--- FAIL: TestPoC_E1_EnvelopeReplayAndAudience (0.02s)\n"}
+{"Time":"2026-12-27T09:49:21.9056078+08:00","Action":"fail","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E1_EnvelopeReplayAndAudience","Elapsed":0.02}
+{"Time":"2026-12-27T09:49:21.9056078+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence"}
+{"Time":"2026-12-27T09:49:21.9056078+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Output":"=== RUN   TestPoC_E2_LeaseTamperAndStaleFence\n"}
+{"Time":"2026-12-27T09:49:21.9076699+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Output":"    attack_test.go:62: attack blocked: tampered lease deadline status=403\n"}
+{"Time":"2026-12-27T09:49:21.9112463+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Output":"--- FAIL: TestPoC_E2_LeaseTamperAndStaleFence (0.01s)\n"}
+{"Time":"2026-12-27T09:49:21.9112463+08:00","Action":"fail","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E2_LeaseTamperAndStaleFence","Elapsed":0.01}
+{"Time":"2026-12-27T09:49:21.9112463+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite"}
+{"Time":"2026-12-27T09:49:21.9112463+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Output":"=== RUN   TestPoC_E3_PathTraversalWrite\n"}
+{"Time":"2026-12-27T09:49:21.9128241+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Output":"    attack_test.go:96: attack blocked: traversal key status=400\n"}
+{"Time":"2026-12-27T09:49:21.9165304+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Output":"--- FAIL: TestPoC_E3_PathTraversalWrite (0.01s)\n"}
+{"Time":"2026-12-27T09:49:21.9165304+08:00","Action":"fail","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E3_PathTraversalWrite","Elapsed":0.01}
+{"Time":"2026-12-27T09:49:21.9165304+08:00","Action":"run","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted"}
+{"Time":"2026-12-27T09:49:21.9165304+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Output":"=== RUN   TestPoC_E4_WALFenceTamperAccepted\n"}
+{"Time":"2026-12-27T09:49:21.9475167+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Output":"    attack_test.go:142: attack blocked: tampered WAL was rejected: wal: integrity check failed: record MAC mismatch at seq 1\n"}
+{"Time":"2026-12-27T09:49:21.9500721+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Output":"--- FAIL: TestPoC_E4_WALFenceTamperAccepted (0.03s)\n"}
+{"Time":"2026-12-27T09:49:21.9500721+08:00","Action":"fail","Package":"cairn.local/store/internal/poccheck","Test":"TestPoC_E4_WALFenceTamperAccepted","Elapsed":0.03}
+{"Time":"2026-12-27T09:49:21.9500721+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Output":"FAIL\n"}
+{"Time":"2026-12-27T09:49:21.9510929+08:00","Action":"output","Package":"cairn.local/store/internal/poccheck","Output":"FAIL\tcairn.local/store/internal/poccheck\t1.105s\n"}
+{"Time":"2026-12-27T09:49:21.9510929+08:00","Action":"fail","Package":"cairn.local/store/internal/poccheck","Elapsed":1.105}

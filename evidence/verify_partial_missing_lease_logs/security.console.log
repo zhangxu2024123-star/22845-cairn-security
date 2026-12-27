@@ -1,0 +1,30 @@
+=== RUN   TestSecEnvelopeSingleUse
+--- PASS: TestSecEnvelopeSingleUse (0.02s)
+=== RUN   TestSecAudienceBinding
+--- PASS: TestSecAudienceBinding (0.02s)
+=== RUN   TestSecReplayCannotResurrect
+--- PASS: TestSecReplayCannotResurrect (0.02s)
+=== RUN   TestSecLeaseDeadlineTamperRejected
+    security_test.go:109: E2: lease with a tampered deadline was accepted (status 200)
+--- FAIL: TestSecLeaseDeadlineTamperRejected (0.01s)
+=== RUN   TestSecLeaseFenceTamperRejected
+    security_test.go:126: E2: lease with a tampered fence was accepted (status 200)
+--- FAIL: TestSecLeaseFenceTamperRejected (0.01s)
+=== RUN   TestSecStaleLeaseAfterRotationRejected
+--- PASS: TestSecStaleLeaseAfterRotationRejected (0.02s)
+=== RUN   TestSecPathTraversalRejectedAtReplica
+--- PASS: TestSecPathTraversalRejectedAtReplica (0.01s)
+=== RUN   TestSecPathTraversalDeleteRejected
+--- PASS: TestSecPathTraversalDeleteRejected (0.01s)
+=== RUN   TestSecPathTraversalRejectedAtGateway
+--- PASS: TestSecPathTraversalRejectedAtGateway (0.02s)
+=== RUN   TestSecWALFenceTamperRejected
+--- PASS: TestSecWALFenceTamperRejected (0.04s)
+=== RUN   TestSecWALDataTamperRejected
+--- PASS: TestSecWALDataTamperRejected (0.04s)
+=== RUN   TestSecWALTailTruncateRejected
+--- PASS: TestSecWALTailTruncateRejected (0.04s)
+=== RUN   TestSecWALMiddleDeleteRejected
+--- PASS: TestSecWALMiddleDeleteRejected (0.05s)
+FAIL
+FAIL	cairn.local/store/internal/securityeval	1.660s

@@ -1,0 +1,107 @@
+{"Time":"2026-12-27T09:54:07.6042489+08:00","Action":"start","Package":"cairn.local/store/cmd/cairnd"}
+{"Time":"2026-12-27T09:54:07.6042489+08:00","Action":"output","Package":"cairn.local/store/cmd/cairnd","Output":"?   \tcairn.local/store/cmd/cairnd\t[no test files]\n"}
+{"Time":"2026-12-27T09:54:07.6042489+08:00","Action":"skip","Package":"cairn.local/store/cmd/cairnd","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.4292607+08:00","Action":"start","Package":"cairn.local/store/internal/cluster"}
+{"Time":"2026-12-27T09:54:08.4526554+08:00","Action":"start","Package":"cairn.local/store/internal/replica"}
+{"Time":"2026-12-27T09:54:08.4526554+08:00","Action":"start","Package":"cairn.local/store/internal/store"}
+{"Time":"2026-12-27T09:54:08.4526554+08:00","Action":"start","Package":"cairn.local/store/internal/wal"}
+{"Time":"2026-12-27T09:54:08.4526554+08:00","Action":"start","Package":"cairn.local/store/internal/wire"}
+{"Time":"2026-12-27T09:54:08.9300847+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip"}
+{"Time":"2026-12-27T09:54:08.9300847+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Output":"=== RUN   TestEnvelopeRoundTrip\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Output":"--- PASS: TestEnvelopeRoundTrip (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRoundTrip","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Output":"=== RUN   TestEnvelopeRejectsExpired\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Output":"--- PASS: TestEnvelopeRejectsExpired (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeRejectsExpired","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Output":"=== RUN   TestLeaseRoundTrip\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Output":"--- PASS: TestLeaseRoundTrip (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRoundTrip","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Output":"=== RUN   TestLeaseRejectsExpired\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Output":"--- PASS: TestLeaseRejectsExpired (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestLeaseRejectsExpired","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestLeaseSignatureCoversDeadlineAndFence"}
+{"Time":"2026-12-27T09:54:08.9322021+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseSignatureCoversDeadlineAndFence","Output":"=== RUN   TestLeaseSignatureCoversDeadlineAndFence\n"}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestLeaseSignatureCoversDeadlineAndFence","Output":"--- PASS: TestLeaseSignatureCoversDeadlineAndFence (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestLeaseSignatureCoversDeadlineAndFence","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"run","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeSignatureCoversAudienceAndKeyGrammar"}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeSignatureCoversAudienceAndKeyGrammar","Output":"=== RUN   TestEnvelopeSignatureCoversAudienceAndKeyGrammar\n"}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeSignatureCoversAudienceAndKeyGrammar","Output":"--- PASS: TestEnvelopeSignatureCoversAudienceAndKeyGrammar (0.00s)\n"}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Test":"TestEnvelopeSignatureCoversAudienceAndKeyGrammar","Elapsed":0}
+{"Time":"2026-12-27T09:54:08.9331994+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Output":"PASS\n"}
+{"Time":"2026-12-27T09:54:08.937514+08:00","Action":"output","Package":"cairn.local/store/internal/wire","Output":"ok  \tcairn.local/store/internal/wire\t0.485s\n"}
+{"Time":"2026-12-27T09:54:08.937514+08:00","Action":"pass","Package":"cairn.local/store/internal/wire","Elapsed":0.485}
+{"Time":"2026-12-27T09:54:09.0051968+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen"}
+{"Time":"2026-12-27T09:54:09.0051968+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Output":"=== RUN   TestAppendAndReopen\n"}
+{"Time":"2026-12-27T09:54:09.0467695+08:00","Action":"run","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover"}
+{"Time":"2026-12-27T09:54:09.0467695+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Output":"=== RUN   TestPutGetDeleteAndRecover\n"}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Output":"--- PASS: TestAppendAndReopen (0.09s)\n"}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestAppendAndReopen","Elapsed":0.09}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor"}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor","Output":"=== RUN   TestOpenFailsClosedOnTailTamperingOrMissingAnchor\n"}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate"}
+{"Time":"2026-12-27T09:54:09.097563+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate","Output":"=== RUN   TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate\n"}
+{"Time":"2026-12-27T09:54:09.1468525+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate","Output":"--- PASS: TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate (0.05s)\n"}
+{"Time":"2026-12-27T09:54:09.1468525+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/truncate","Elapsed":0.05}
+{"Time":"2026-12-27T09:54:09.1468525+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append"}
+{"Time":"2026-12-27T09:54:09.1468525+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append","Output":"=== RUN   TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append\n"}
+{"Time":"2026-12-27T09:54:09.170146+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Output":"--- PASS: TestPutGetDeleteAndRecover (0.12s)\n"}
+{"Time":"2026-12-27T09:54:09.170146+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Test":"TestPutGetDeleteAndRecover","Elapsed":0.12}
+{"Time":"2026-12-27T09:54:09.170146+08:00","Action":"run","Package":"cairn.local/store/internal/store","Test":"TestRejectsInvalidKeysAndStaleFences"}
+{"Time":"2026-12-27T09:54:09.170146+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestRejectsInvalidKeysAndStaleFences","Output":"=== RUN   TestRejectsInvalidKeysAndStaleFences\n"}
+{"Time":"2026-12-27T09:54:09.1774547+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append","Output":"--- PASS: TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append (0.03s)\n"}
+{"Time":"2026-12-27T09:54:09.1774547+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/append","Elapsed":0.03}
+{"Time":"2026-12-27T09:54:09.1774547+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor"}
+{"Time":"2026-12-27T09:54:09.1774547+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor","Output":"=== RUN   TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor\n"}
+{"Time":"2026-12-27T09:54:09.1981853+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor","Output":"--- PASS: TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor (0.02s)\n"}
+{"Time":"2026-12-27T09:54:09.1981853+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/drop-anchor","Elapsed":0.02}
+{"Time":"2026-12-27T09:54:09.1981853+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key"}
+{"Time":"2026-12-27T09:54:09.1981853+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key","Output":"=== RUN   TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key\n"}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key","Output":"--- PASS: TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key (0.03s)\n"}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor/wrong-key","Elapsed":0.03}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor","Output":"--- PASS: TestOpenFailsClosedOnTailTamperingOrMissingAnchor (0.13s)\n"}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenFailsClosedOnTailTamperingOrMissingAnchor","Elapsed":0.13}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"run","Package":"cairn.local/store/internal/wal","Test":"TestOpenRejectsShortKey"}
+{"Time":"2026-12-27T09:54:09.2263413+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenRejectsShortKey","Output":"=== RUN   TestOpenRejectsShortKey\n"}
+{"Time":"2026-12-27T09:54:09.2278964+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Test":"TestOpenRejectsShortKey","Output":"--- PASS: TestOpenRejectsShortKey (0.00s)\n"}
+{"Time":"2026-12-27T09:54:09.2278964+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Test":"TestOpenRejectsShortKey","Elapsed":0}
+{"Time":"2026-12-27T09:54:09.2278964+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Output":"PASS\n"}
+{"Time":"2026-12-27T09:54:09.2294494+08:00","Action":"output","Package":"cairn.local/store/internal/wal","Output":"ok  \tcairn.local/store/internal/wal\t0.777s\n"}
+{"Time":"2026-12-27T09:54:09.2294494+08:00","Action":"pass","Package":"cairn.local/store/internal/wal","Elapsed":0.777}
+{"Time":"2026-12-27T09:54:09.2511343+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestRejectsInvalidKeysAndStaleFences","Output":"--- PASS: TestRejectsInvalidKeysAndStaleFences (0.08s)\n"}
+{"Time":"2026-12-27T09:54:09.2511343+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Test":"TestRejectsInvalidKeysAndStaleFences","Elapsed":0.08}
+{"Time":"2026-12-27T09:54:09.2511343+08:00","Action":"run","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys"}
+{"Time":"2026-12-27T09:54:09.2511343+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Output":"=== RUN   TestNestedAndSimpleKeys\n"}
+{"Time":"2026-12-27T09:54:09.325198+08:00","Action":"output","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Output":"--- PASS: TestNestedAndSimpleKeys (0.07s)\n"}
+{"Time":"2026-12-27T09:54:09.325198+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Test":"TestNestedAndSimpleKeys","Elapsed":0.07}
+{"Time":"2026-12-27T09:54:09.325198+08:00","Action":"output","Package":"cairn.local/store/internal/store","Output":"PASS\n"}
+{"Time":"2026-12-27T09:54:09.326768+08:00","Action":"output","Package":"cairn.local/store/internal/store","Output":"ok  \tcairn.local/store/internal/store\t0.874s\n"}
+{"Time":"2026-12-27T09:54:09.326768+08:00","Action":"pass","Package":"cairn.local/store/internal/store","Elapsed":0.874}
+{"Time":"2026-12-27T09:54:09.7797588+08:00","Action":"run","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete"}
+{"Time":"2026-12-27T09:54:09.7797588+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Output":"=== RUN   TestClusterPutGetDelete\n"}
+{"Time":"2026-12-27T09:54:09.8452789+08:00","Action":"run","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete"}
+{"Time":"2026-12-27T09:54:09.8452789+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Output":"=== RUN   TestApplyPutGetDelete\n"}
+{"Time":"2026-12-27T09:54:11.9454632+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Output":"--- PASS: TestApplyPutGetDelete (2.10s)\n"}
+{"Time":"2026-12-27T09:54:11.9454632+08:00","Action":"pass","Package":"cairn.local/store/internal/replica","Test":"TestApplyPutGetDelete","Elapsed":2.1}
+{"Time":"2026-12-27T09:54:11.9454632+08:00","Action":"run","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput"}
+{"Time":"2026-12-27T09:54:11.9454632+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Output":"=== RUN   TestApplyRejectsBadAuthorityInput\n"}
+{"Time":"2026-12-27T09:54:12.0090696+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Output":"--- PASS: TestApplyRejectsBadAuthorityInput (0.06s)\n"}
+{"Time":"2026-12-27T09:54:12.0090696+08:00","Action":"pass","Package":"cairn.local/store/internal/replica","Test":"TestApplyRejectsBadAuthorityInput","Elapsed":0.06}
+{"Time":"2026-12-27T09:54:12.0090696+08:00","Action":"run","Package":"cairn.local/store/internal/replica","Test":"TestApplyBindsAudienceAndConsumesNonceOnce"}
+{"Time":"2026-12-27T09:54:12.0090696+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyBindsAudienceAndConsumesNonceOnce","Output":"=== RUN   TestApplyBindsAudienceAndConsumesNonceOnce\n"}
+{"Time":"2026-12-27T09:54:12.3917079+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Test":"TestApplyBindsAudienceAndConsumesNonceOnce","Output":"--- PASS: TestApplyBindsAudienceAndConsumesNonceOnce (0.38s)\n"}
+{"Time":"2026-12-27T09:54:12.3917079+08:00","Action":"pass","Package":"cairn.local/store/internal/replica","Test":"TestApplyBindsAudienceAndConsumesNonceOnce","Elapsed":0.38}
+{"Time":"2026-12-27T09:54:12.3917079+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Output":"PASS\n"}
+{"Time":"2026-12-27T09:54:12.393255+08:00","Action":"output","Package":"cairn.local/store/internal/replica","Output":"ok  \tcairn.local/store/internal/replica\t3.941s\n"}
+{"Time":"2026-12-27T09:54:12.393255+08:00","Action":"pass","Package":"cairn.local/store/internal/replica","Elapsed":3.941}
+{"Time":"2026-12-27T09:54:12.7362944+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Output":"--- PASS: TestClusterPutGetDelete (2.96s)\n"}
+{"Time":"2026-12-27T09:54:12.7362944+08:00","Action":"pass","Package":"cairn.local/store/internal/cluster","Test":"TestClusterPutGetDelete","Elapsed":2.96}
+{"Time":"2026-12-27T09:54:12.7362944+08:00","Action":"run","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown"}
+{"Time":"2026-12-27T09:54:12.7362944+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Output":"=== RUN   TestClusterToleratesOneReplicaDown\n"}
+{"Time":"2026-12-27T09:54:13.069955+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Output":"--- PASS: TestClusterToleratesOneReplicaDown (0.33s)\n"}
+{"Time":"2026-12-27T09:54:13.0700182+08:00","Action":"pass","Package":"cairn.local/store/internal/cluster","Test":"TestClusterToleratesOneReplicaDown","Elapsed":0.33}
+{"Time":"2026-12-27T09:54:13.0700182+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Output":"PASS\n"}
+{"Time":"2026-12-27T09:54:13.0715652+08:00","Action":"output","Package":"cairn.local/store/internal/cluster","Output":"ok  \tcairn.local/store/internal/cluster\t4.642s\n"}
+{"Time":"2026-12-27T09:54:13.0715652+08:00","Action":"pass","Package":"cairn.local/store/internal/cluster","Elapsed":4.642}
